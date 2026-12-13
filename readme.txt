@@ -1,56 +1,61 @@
 === SoroushTechCraft WP Guardian ===
 Contributors: soroushtechcraft
-Tags: security, scanner, hardening, site-health, security-audit
+Tags: security, firewall, scanner, hardening, file-integrity
 Requires at least: 6.2
-Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A consent-first WordPress security health scanner with clear findings and practical recommendations.
+A modular WordPress security monitoring and hardening assistant with request filtering, login throttling, file integrity checks and optional vulnerability intelligence.
 
 == Description ==
 
-SoroushTechCraft WP Guardian helps WordPress administrators review important security settings from a focused dashboard.
+WP Guardian provides:
+* WordPress core, plugin, theme and configuration health checks.
+* A conservative request-inspection firewall with monitor and blocking modes.
+* IP-based failed-login throttling.
+* Optional XML-RPC and public-registration restrictions.
+* SHA-256 file integrity baselines for core, plugins and themes.
+* Optional WPScan API vulnerability lookups (requires an API token).
+* Explicitly approved, reversible runtime hardening controls with a settings snapshot rollback.
 
-The first release provides read-only checks for:
-* WordPress core update status.
-* Plugin and theme update status.
-* Debug configuration.
-* The built-in theme and plugin file editor setting.
-* Administrator account count for access review.
-* A basic uploads-directory configuration hint.
+== Important limitations ==
 
-Each finding includes a severity, evidence and a practical recommendation. The scanner does not automatically modify site files or settings.
+This release is an evolving security suite, not a feature-equivalent replacement for Wordfence or Solid Security (formerly iThemes Security). Firewall signatures are heuristic and can miss attacks or create false positives. Blocking mode can disrupt legitimate traffic. File integrity results are relative to a baseline that must be created from a known-clean installation; they do not prove that the baseline is trustworthy. Uploads and cache directories are excluded, and file scans are bounded. Vulnerability intelligence depends on the WPScan API, a configured token, provider coverage and quotas.
 
-== Important security note ==
-
-No plugin can guarantee that a WordPress website is immune to compromise. Results depend on the hosting environment, web-server configuration, installed code and operational practices. A missing local rule is not proof of an exploitable weakness, and a present rule is not proof that the server enforces it.
-
-Always keep verified backups and test changes in staging. This initial release is a security health assistant, not a replacement for a professional security assessment.
+No independent third-party security audit has been completed. GitHub CI and disposable WordPress integration tests are not a substitute for an independent penetration test. Validate all controls on staging and keep a verified backup.
 
 == Installation ==
 
 1. Upload the plugin ZIP through Plugins > Add New > Upload Plugin, or copy the plugin directory to /wp-content/plugins/.
 2. Activate SoroushTechCraft WP Guardian.
-3. Open WP Guardian in the WordPress administration menu.
-4. Select Run security scan.
+3. Open WP Guardian and Protection & Monitoring in the administration menu.
+4. Configure monitor mode first; validate before enabling blocking or hardening.
+
+== Vulnerability intelligence setup ==
+
+Define SCWPG_WPSCAN_API_TOKEN in wp-config.php using an API token obtained from WPScan. Do not paste API credentials into public issue reports or screenshots.
 
 == Privacy ==
 
-The initial release runs checks locally and stores the most recent result in a user-specific WordPress transient for up to 24 hours. It does not intentionally transmit scan results to SoroushTechCraft or a third party.
+Firewall events and scan results are stored locally in WordPress options/transients. When vulnerability lookups are explicitly run, component slugs and version identifiers are sent to WPScan's API. No scan data is sent to SoroushTechCraft.
 
 == About ==
 
 Built by SoroushTechCraft.
-
 GitHub: https://github.com/soroushtechcraft
 Project: https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian
+LinkedIn: https://www.linkedin.com/in/soroushsoleimani/
 
 == Changelog ==
 
+= 0.2.0 =
+* Added modular request firewall and failed-login throttling.
+* Added SHA-256 integrity baseline and comparison.
+* Added optional WPScan API vulnerability intelligence.
+* Added explicitly approved runtime hardening and settings rollback.
+* Added protection dashboard and disposable WordPress integration smoke tests.
+
 = 0.1.0 =
-* Initial installable foundation.
-* Read-only security health checks and administrator dashboard.
-* Persian, English and Russian product documentation is being expanded.
+* Initial installable foundation and read-only security health checks.
