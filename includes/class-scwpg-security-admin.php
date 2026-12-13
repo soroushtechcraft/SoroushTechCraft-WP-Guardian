@@ -1,0 +1,157 @@
+<?php
+/**
+ * Administrative controls for firewall, integrity, intelligence and remediation.
+ *
+ * @package SoroushTechCraftWPGuardian
+ */
+defined( 'ABSPATH' ) || exit;
+
+class SCWPG_Security_Admin {
+	private $integrity;
+	private $vulnerabilities;
+	private $remediation;
+
+	public function __construct() {
+		$this->integrity = new SCWPG_Integrity();
+		$this->vulnerabilities = new SCWPG_Vulnerabilities();
+		$this->remediation = new SCWPG_Remediation();
+	}
+
+	public function register() {
+		add_action( 'admin_menu', array( $this, 'add_submenu' ) );
+		add_action( 'admin_post_scwpg_integrity_baseline', array( $this, 'baseline' ) );
+		add_action( 'admin_post_scwpg_integrity_scan', array( $this, 'integrity_scan' ) );
+		add_action( 'admin_post_scwpg_hardening_apply', array( $this, 'hardening_apply' ) );
+		add_action( 'admin_post_scwpg_hardening_rollback', array( $this, 'hardening_rollback' ) );
+		add_action( 'admin_post_scwpg_firewall_settings', array( $this, 'save_firewall' ) );
+		add_action( 'admin_post_scwpg_vulnerability_scan', array( $this, 'vulnerability_scan' ) );
+	}
+
+	public function add_submenu() {
+		add_submenu_page( 'sc-wp-guardian', __( 'Protection & Monitoring', 'sc-wp-guardian' ), __( 'Protection & Monitoring', 'sc-wp-guardian' ), 'manage_options', 'scwpg-protection', array( $this, 'render' ) );
+	}
+
+	private function guard( $action ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Insufficient permissions.', 'sc-wp-guardian' ), 403 );
+		}
+		check_admin_referer( $action );
+	}
+
+	private function redirect( $key, $value = 'complete' ) {
+		wp_safe_redirect( add_query_arg( array( 'page' => 'scwpg-protection', $key => $value ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	public function baseline() {
+		$this->guard( 'scwpg_integrity_baseline' );
+		$result = $this->integrity->create_baseline();
+		set_transient( 'scwpg_integrity_result_' . get_current_user_id(), array( 'baseline' => $result ), DAY_IN_SECONDS );
+		$this->redirect( 'integrity', 'baseline' );
+	}
+
+	public function integrity_scan() {
+		$this->guard( 'scwpg_integrity_scan' );
+		$result = $this->integrity->scan();
+		set_transient( 'scwpg_integrity_result_' . get_current_user_id(), $result, DAY_IN_SECONDS );
+		$this->redirect( 'integrity', is_wp_error( $result ) ? 'missing' : 'scanned' );
+	}
+
+	public function hardening_apply() {
+		$this->guard( 'scwpg_hardening_apply' );
+		$selected = isset( $_POST['controls'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['controls'] ) ) : array();
+		$result = $this->remediation->apply( $selected );
+		set_transient( 'scwpg_hardening_result_' . get_current_user_id(), $result, DAY_IN_SECONDS );
+		$this->redirect( 'hardening', 'applied' );
+	}
+
+	public function hardening_rollback() {
+		$this->guard( 'scwpg_hardening_rollback' );
+		$result = $this->remediation->rollback();
+		$this->redirect( 'hardening', is_wp_error( $result ) ? 'no-snapshot' : 'rolled-back' );
+	}
+
+	public function save_firewall() {
+		$this->guard( 'scwpg_firewall_settings' );
+		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'monitor';
+		if ( ! in_array( $mode, array( 'monitor', 'block' ), true ) ) {
+			$mode = 'monitor';
+		}
+		$settings = array(
+			'mode' => $mode,
+			'login_limit' => isset( $_POST['login_limit'] ) ? 1 : 0,
+			'disable_xmlrpc' => isset( $_POST['disable_xmlrpc'] ) ? 1 : 0,
+			'disable_registration' => isset( $_POST['disable_registration'] ) ? 1 : 0,
+		);
+		update_option( SCWPG_Firewall::OPTION, $settings, false );
+		$this->redirect( 'firewall', 'saved' );
+	}
+
+	public function vulnerability_scan() {
+		$this->guard( 'scwpg_vulnerability_scan' );
+		$result = $this->vulnerabilities->check_installed_components();
+		set_transient( 'scwpg_vulnerability_result_' . get_current_user_id(), $result, DAY_IN_SECONDS );
+		$this->redirect( 'vulnerabilities', is_wp_error( $result ) ? 'unavailable' : 'complete' );
+	}
+
+	private function post_form( $action, $nonce ) {
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">';
+		wp_nonce_field( $nonce );
+	}
+
+	public function render() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$settings = ( new SCWPG_Firewall() )->settings();
+		$integrity = get_transient( 'scwpg_integrity_result_' . get_current_user_id() );
+		$vulnerabilities = get_transient( 'scwpg_vulnerability_result_' . get_current_user_id() );
+		?>
+		<div class="wrap scwpg-wrap">
+			<header class="scwpg-hero"><div><p class="scwpg-eyebrow">SOROUSH TECH CRAFT</p><h1><?php esc_html_e( 'Protection & Monitoring', 'sc-wp-guardian' ); ?></h1><p><?php esc_html_e( 'Firewall controls, file integrity, vulnerability intelligence and reversible hardening.', 'sc-wp-guardian' ); ?></p></div></header>
+			<?php if ( isset( $_GET['firewall'] ) ) : ?><div class="notice notice-success"><p><?php esc_html_e( 'Firewall settings saved.', 'sc-wp-guardian' ); ?></p></div><?php endif; ?>
+			<section class="scwpg-finding">
+				<h2><?php esc_html_e( 'Request firewall & login protection', 'sc-wp-guardian' ); ?></h2>
+				<p><?php esc_html_e( 'Monitor mode records heuristic signals without blocking. Block mode can reject matching requests and may cause false positives; validate on staging first. Login throttling is based on the connecting IP address.', 'sc-wp-guardian' ); ?></p>
+				<?php $this->post_form( 'scwpg_firewall_settings', 'scwpg_firewall_settings' ); ?>
+					<p><label><?php esc_html_e( 'Firewall mode', 'sc-wp-guardian' ); ?> <select name="mode"><option value="monitor" <?php selected( $settings['mode'], 'monitor' ); ?>>Monitor</option><option value="block" <?php selected( $settings['mode'], 'block' ); ?>>Block</option></select></label></p>
+					<p><label><input type="checkbox" name="login_limit" value="1" <?php checked( $settings['login_limit'] ); ?>> <?php esc_html_e( 'Enable login throttling (8 failed attempts / 15 minutes / IP)', 'sc-wp-guardian' ); ?></label></p>
+					<p><label><input type="checkbox" name="disable_xmlrpc" value="1" <?php checked( $settings['disable_xmlrpc'] ); ?>> <?php esc_html_e( 'Disable XML-RPC', 'sc-wp-guardian' ); ?></label></p>
+					<p><label><input type="checkbox" name="disable_registration" value="1" <?php checked( $settings['disable_registration'] ); ?>> <?php esc_html_e( 'Disable public user registration', 'sc-wp-guardian' ); ?></label></p>
+					<?php submit_button( __( 'Save firewall settings', 'sc-wp-guardian' ) ); ?>
+				</form>
+			</section>
+			<section class="scwpg-finding">
+				<h2><?php esc_html_e( 'File integrity monitoring', 'sc-wp-guardian' ); ?></h2>
+				<p><?php esc_html_e( 'Create a local SHA-256 baseline for WordPress core, plugins and themes, then compare files against it. Establish the baseline only after verifying that the site is clean. Uploads and cache directories are excluded; scans are bounded to 12,000 files and 5 MB per file.', 'sc-wp-guardian' ); ?></p>
+				<?php $this->post_form( 'scwpg_integrity_baseline', 'scwpg_integrity_baseline' ); ?><?php submit_button( __( 'Create / replace baseline', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form>
+				<?php $this->post_form( 'scwpg_integrity_scan', 'scwpg_integrity_scan' ); ?><?php submit_button( __( 'Scan file changes', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
+				<?php if ( is_array( $integrity ) ) : ?>
+					<p><strong><?php echo esc_html( isset( $integrity['checked'] ) ? sprintf( __( '%d files checked.', 'sc-wp-guardian' ), $integrity['checked'] ) : ( isset( $integrity['baseline']['count'] ) ? sprintf( __( 'Baseline created for %d files.', 'sc-wp-guardian' ), $integrity['baseline']['count'] ) : '' ) ); ?></strong></p>
+					<?php if ( ! empty( $integrity['changes'] ) ) : ?><ul><?php foreach ( $integrity['changes'] as $change ) : ?><li><?php echo esc_html( strtoupper( $change['type'] ) . ': ' . $change['path'] ); ?></li><?php endforeach; ?></ul><?php elseif ( isset( $integrity['changes'] ) ) : ?><p><?php esc_html_e( 'No differences detected against the saved baseline.', 'sc-wp-guardian' ); ?></p><?php endif; ?>
+				<?php endif; ?>
+			</section>
+			<section class="scwpg-finding">
+				<h2><?php esc_html_e( 'Vulnerability intelligence', 'sc-wp-guardian' ); ?></h2>
+				<p><?php esc_html_e( 'Queries the WPScan API for installed plugin, theme and WordPress versions. Requires an API token defined as SCWPG_WPSCAN_API_TOKEN in wp-config.php. Provider coverage, quota and response availability apply.', 'sc-wp-guardian' ); ?></p>
+				<?php $this->post_form( 'scwpg_vulnerability_scan', 'scwpg_vulnerability_scan' ); ?><?php submit_button( __( 'Check installed components', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form>
+				<?php if ( is_wp_error( $vulnerabilities ) ) : ?><p><?php echo esc_html( $vulnerabilities->get_error_message() ); ?></p><?php elseif ( is_array( $vulnerabilities ) ) : ?><p><?php echo esc_html( sprintf( __( 'Provider: %1$s · Checked: %2$s · Components returned: %3$d', 'sc-wp-guardian' ), $vulnerabilities['provider'], $vulnerabilities['checked_at'], count( $vulnerabilities['results'] ) ) ); ?></p><?php endif; ?>
+			</section>
+			<section class="scwpg-finding">
+				<h2><?php esc_html_e( 'Approved hardening & rollback', 'sc-wp-guardian' ); ?></h2>
+				<p><?php esc_html_e( 'These controls affect runtime WordPress behavior only. Review operational impact first. They do not edit wp-config.php, server rules or filesystem permissions.', 'sc-wp-guardian' ); ?></p>
+				<?php $this->post_form( 'scwpg_hardening_apply', 'scwpg_hardening_apply' ); ?>
+					<p><label><input type="checkbox" name="controls[]" value="disable_xmlrpc"> <?php esc_html_e( 'Disable XML-RPC', 'sc-wp-guardian' ); ?></label></p>
+					<p><label><input type="checkbox" name="controls[]" value="disable_registration"> <?php esc_html_e( 'Disable public registration', 'sc-wp-guardian' ); ?></label></p>
+					<p><label><input type="checkbox" name="controls[]" value="login_limit"> <?php esc_html_e( 'Enable login throttling', 'sc-wp-guardian' ); ?></label></p>
+					<?php submit_button( __( 'Apply selected hardening controls', 'sc-wp-guardian' ), 'primary' ); ?>
+				</form>
+				<?php $this->post_form( 'scwpg_hardening_rollback', 'scwpg_hardening_rollback' ); ?><?php submit_button( __( 'Restore saved settings snapshot', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form>
+			</section>
+			<p><a href="https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://www.linkedin.com/in/soroushsoleimani/" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
+			<p><?php esc_html_e( 'Important: this is an evolving security tool, not a substitute for an independent audit. Do not enable blocking mode or apply hardening on production without staging validation and a verified backup.', 'sc-wp-guardian' ); ?></p>
+		</div>
+		<?php
+	}
+}
