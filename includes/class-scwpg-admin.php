@@ -77,7 +77,7 @@ class SCWPG_Admin {
 	 */
 	public function handle_scan() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to run this scan.', 'sc-wp-guardian' ), 403 );
+			wp_die( esc_html__( 'You are not allowed to run this scan.', 'sc-wp-guardian' ), '', array( 'response' => 403 ) );
 		}
 
 		check_admin_referer( 'scwpg_run_scan' );
