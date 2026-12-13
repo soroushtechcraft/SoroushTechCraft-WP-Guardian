@@ -64,6 +64,8 @@ if ( ! $malware_detected ) {
 	exit( 1 );
 }
 $post_id = wp_insert_post( array( 'post_title' => 'WP Guardian malware fixture', 'post_content' => '<?php eval(base64_decode(\'YQ==\'));', 'post_status' => 'draft' ) );
+$stored_post = $wpdb->get_var( $wpdb->prepare( 'SELECT post_content FROM ' . $wpdb->posts . ' WHERE ID = %d', $post_id ) );
+$direct_match = $wpdb->get_var( $wpdb->prepare( 'SELECT ID FROM ' . $wpdb->posts . ' WHERE ID = %d AND post_content LIKE %s', $post_id, '%eval%' ) );
 $db_scan = $malware->scan();
 $db_detected = false;
 foreach ( $db_scan['findings'] as $finding ) {
@@ -74,6 +76,7 @@ foreach ( $db_scan['findings'] as $finding ) {
 }
 wp_delete_post( $post_id, true );
 if ( ! $db_detected ) {
+	fwrite( STDERR, 'DB diagnostic post_id=' . $post_id . ' direct_match=' . var_export( $direct_match, true ) . ' content=' . substr( (string) $stored_post, 0, 120 ) . ' db_error=' . $wpdb->last_error . ' scan_records=' . $db_scan['database_records_checked'] . ' findings=' . wp_json_encode( $db_scan['findings'] ) . "\\n" );
 	fwrite( STDERR, "Malware heuristic did not inspect the controlled database fixture.\\n" );
 	exit( 1 );
 }
