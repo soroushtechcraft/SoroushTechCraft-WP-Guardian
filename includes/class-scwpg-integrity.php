@@ -38,6 +38,29 @@ class SCWPG_Integrity {
 		return $baseline;
 	}
 
+	/** Compare official WordPress core checksums with local core files. */
+	public function verify_core_checksums() {
+		require_once ABSPATH . 'wp-admin/includes/update.php';
+		$version = get_bloginfo( 'version' );
+		$checksums = get_core_checksums( $version, get_locale() );
+		if ( ! is_array( $checksums ) || empty( $checksums ) ) {
+			return new WP_Error( 'scwpg_core_checksum_unavailable', __( 'Official WordPress core checksums could not be retrieved.', 'sc-wp-guardian' ) );
+		}
+		$issues = array();
+		foreach ( $checksums as $relative => $expected ) {
+			$path = ABSPATH . ltrim( $relative, '/\\\\' );
+			if ( ! is_file( $path ) ) {
+				$issues[] = array( 'type' => 'missing', 'file' => $relative );
+				continue;
+			}
+			$actual = @md5_file( $path );
+			if ( ! is_string( $actual ) || ! hash_equals( strtolower( $expected ), strtolower( $actual ) ) ) {
+				$issues[] = array( 'type' => 'modified', 'file' => $relative );
+			}
+		}
+		return array( 'version' => $version, 'checked' => count( $checksums ), 'issues' => $issues, 'checked_at' => current_time( 'mysql', true ) );
+	}
+
 	/** Compare current files with the saved baseline. */
 	public function scan() {
 		$baseline = get_option( self::OPTION );
