@@ -97,6 +97,10 @@ class SCWPG_Security_Admin {
 		}
 		$settings = array(
 			'mode' => $mode,
+			'rate_limit' => isset( $_POST['rate_limit'] ) ? 1 : 0,
+			'allowlist' => $this->parse_ip_list( isset( $_POST['allowlist'] ) ? wp_unslash( $_POST['allowlist'] ) : '' ),
+			'denylist' => $this->parse_ip_list( isset( $_POST['denylist'] ) ? wp_unslash( $_POST['denylist'] ) : '' ),
+			'trusted_proxies' => $this->parse_ip_list( isset( $_POST['trusted_proxies'] ) ? wp_unslash( $_POST['trusted_proxies'] ) : '' ),
 			'login_limit' => isset( $_POST['login_limit'] ) ? 1 : 0,
 			'disable_xmlrpc' => isset( $_POST['disable_xmlrpc'] ) ? 1 : 0,
 			'disable_registration' => isset( $_POST['disable_registration'] ) ? 1 : 0,
@@ -168,6 +172,18 @@ class SCWPG_Security_Admin {
 		$this->redirect( 'vulnerabilities', is_wp_error( $result ) ? 'unavailable' : 'complete' );
 	}
 
+	private function parse_ip_list( $raw ) {
+		$items = preg_split( '/[\\s,;]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY );
+		$valid = array();
+		foreach ( $items as $item ) {
+			$item = trim( $item );
+			if ( filter_var( $item, FILTER_VALIDATE_IP ) ) {
+				$valid[] = $item;
+			}
+		}
+		return array_values( array_unique( $valid ) );
+	}
+
 	private function post_form( $action, $nonce ) {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( $action ) . '">';
@@ -196,10 +212,14 @@ class SCWPG_Security_Admin {
 			<?php if ( isset( $_GET['firewall'] ) ) : ?><div class="notice notice-success"><p><?php esc_html_e( 'Firewall settings saved.', 'sc-wp-guardian' ); ?></p></div><?php endif; ?>
 			<section class="scwpg-finding">
 				<h2><?php esc_html_e( 'Request firewall & login protection', 'sc-wp-guardian' ); ?></h2>
-				<p><?php esc_html_e( 'Monitor mode records heuristic signals without blocking. Block mode can reject matching requests and may cause false positives; validate on staging first. Login throttling is based on the connecting IP address.', 'sc-wp-guardian' ); ?></p>
+				<p><?php esc_html_e( 'The bundled local ruleset inspects bounded URI, query and form fields; it also supports exact IP allow/deny lists, trusted-proxy-aware client IP parsing and optional soft per-path rate limiting. This is not a remotely managed commercial WAF rule feed. Monitor mode records signals without blocking. Block mode can reject legitimate requests; validate on staging first.', 'sc-wp-guardian' ); ?></p>
 				<?php $this->post_form( 'scwpg_firewall_settings', 'scwpg_firewall_settings' ); ?>
 					<p><label><?php esc_html_e( 'Firewall mode', 'sc-wp-guardian' ); ?> <select name="mode"><option value="monitor" <?php selected( $settings['mode'], 'monitor' ); ?>>Monitor</option><option value="block" <?php selected( $settings['mode'], 'block' ); ?>>Block</option></select></label></p>
 					<p><label><input type="checkbox" name="login_limit" value="1" <?php checked( $settings['login_limit'] ); ?>> <?php esc_html_e( 'Enable login throttling (8 failed attempts / 15 minutes / IP)', 'sc-wp-guardian' ); ?></label></p>
+					<p><label><input type="checkbox" name="rate_limit" value="1" <?php checked( $settings['rate_limit'] ); ?>> <?php esc_html_e( 'Enable soft endpoint rate limit (120 requests / minute / IP / path)', 'sc-wp-guardian' ); ?></label></p>
+					<p><label><?php esc_html_e( 'IP allowlist (one IP per line; exact addresses only)', 'sc-wp-guardian' ); ?><br><textarea name="allowlist" rows="3" class="large-text"><?php echo esc_textarea( implode( "\n", $settings['allowlist'] ) ); ?></textarea></label></p>
+					<p><label><?php esc_html_e( 'IP denylist (one IP per line; exact addresses only)', 'sc-wp-guardian' ); ?><br><textarea name="denylist" rows="3" class="large-text"><?php echo esc_textarea( implode( "\n", $settings['denylist'] ) ); ?></textarea></label></p>
+					<p><label><?php esc_html_e( 'Trusted reverse proxies (one exact IP per line; never trust arbitrary X-Forwarded-For headers)', 'sc-wp-guardian' ); ?><br><textarea name="trusted_proxies" rows="3" class="large-text"><?php echo esc_textarea( implode( "\n", $settings['trusted_proxies'] ) ); ?></textarea></label></p>
 					<p><label><input type="checkbox" name="disable_xmlrpc" value="1" <?php checked( $settings['disable_xmlrpc'] ); ?>> <?php esc_html_e( 'Disable XML-RPC', 'sc-wp-guardian' ); ?></label></p>
 					<p><label><input type="checkbox" name="disable_registration" value="1" <?php checked( $settings['disable_registration'] ); ?>> <?php esc_html_e( 'Disable public user registration', 'sc-wp-guardian' ); ?></label></p>
 					<?php submit_button( __( 'Save firewall settings', 'sc-wp-guardian' ) ); ?>
