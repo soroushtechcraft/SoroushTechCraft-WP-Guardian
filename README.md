@@ -9,7 +9,7 @@ WP Guardian combines transparent security checks, request inspection, login thro
 
 ### Implemented modules
 - Core, plugin, theme and WordPress configuration health checks.
-- Request firewall with monitor and blocking modes using conservative heuristic signatures.
+- Layered request firewall with monitor/block modes, bounded GET/POST payload inspection, exact IP allow/deny lists, trusted proxy parsing and optional per-path rate limiting.
 - Failed-login throttling (8 failures per 15-minute window per direct remote IP).
 - Optional XML-RPC and public-registration restrictions.
 - SHA-256 baseline and daily scheduled change detection for WordPress root files, core, plugins and themes.
@@ -44,7 +44,7 @@ Never commit a real token. The provider may impose quotas and its coverage is no
 
 ## Security and operational limitations
 
-This project is not yet a feature-equivalent replacement for Wordfence or Solid Security (formerly iThemes Security). Firewall rules are heuristic and can produce false positives and false negatives. Blocking mode can disrupt legitimate requests. Login throttling by IP can affect users behind shared NAT. Integrity checks compare against a local baseline, do not establish that the baseline is clean, exclude uploads/cache, and have bounded file limits. WPScan intelligence requires an API token and depends on third-party coverage and availability.
+This project is not yet a feature-equivalent replacement for Wordfence or Solid Security (formerly iThemes Security). The firewall uses a bundled local heuristic ruleset; it is not a remotely managed vendor rules feed, reputation service or virtual-patching network. Rules can produce false positives and false negatives. Blocking mode can disrupt legitimate requests. Login throttling by IP can affect users behind shared NAT. Integrity checks compare against a local baseline, do not establish that the baseline is clean, exclude uploads/cache, and have bounded file limits. WPScan intelligence requires an API token and depends on third-party coverage and availability.
 
 Malware heuristics are not proof of infection and can produce false positives or miss unknown malware. Quarantine is disabled by default and requires an externally configured directory outside both WordPress and the web document root. MFA does not cover application passwords or external authentication flows. CAPTCHA requires site/secret keys and a working Cloudflare verification endpoint. No independent third-party security audit has been completed. Automated CI and disposable WordPress integration tests do not constitute an independent penetration test. Validate on staging and retain verified backups.
 
