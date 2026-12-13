@@ -14,37 +14,29 @@ class SCWPG_Remediation {
 	public function apply( $controls ) {
 		$allowed = array( 'disable_xmlrpc', 'disable_registration', 'login_limit' );
 		$controls = array_values( array_intersect( $allowed, (array) $controls ) );
-		$current = get_option( self::OPTION, array() );
-		$current = is_array( $current ) ? $current : array();
+		$previous = get_option( SCWPG_Firewall::OPTION, array() );
 		if ( false === get_option( self::BACKUP, false ) ) {
-			update_option( self::BACKUP, $current, false );
+			update_option( self::BACKUP, is_array( $previous ) ? $previous : array(), false );
 		}
-		foreach ( $allowed as $key ) {
-			$current[ $key ] = in_array( $key, $controls, true ) ? 1 : 0;
-		}
-		update_option( self::OPTION, $current, false );
-		update_option( SCWPG_Firewall::OPTION, array_merge( array(
+		$current = array(
 			'mode' => 'monitor',
-			'login_limit' => 0,
-			'disable_xmlrpc' => 0,
-			'disable_registration' => 0,
-		), $current ), false );
+			'login_limit' => in_array( 'login_limit', $controls, true ) ? 1 : 0,
+			'disable_xmlrpc' => in_array( 'disable_xmlrpc', $controls, true ) ? 1 : 0,
+			'disable_registration' => in_array( 'disable_registration', $controls, true ) ? 1 : 0,
+		);
+		update_option( SCWPG_Firewall::OPTION, $current, false );
+		update_option( self::OPTION, $current, false );
 		return $current;
 	}
 
-	/** Restore the snapshot captured before the first hardening change. */
+	/** Restore the exact firewall settings captured before the first change. */
 	public function rollback() {
 		$backup = get_option( self::BACKUP, false );
 		if ( false === $backup || ! is_array( $backup ) ) {
 			return new WP_Error( 'scwpg_no_rollback', __( 'No saved hardening snapshot is available.', 'sc-wp-guardian' ) );
 		}
+		update_option( SCWPG_Firewall::OPTION, $backup, false );
 		update_option( self::OPTION, $backup, false );
-		update_option( SCWPG_Firewall::OPTION, array_merge( array(
-			'mode' => 'monitor',
-			'login_limit' => 0,
-			'disable_xmlrpc' => 0,
-			'disable_registration' => 0,
-		), $backup ), false );
 		delete_option( self::BACKUP );
 		return true;
 	}
