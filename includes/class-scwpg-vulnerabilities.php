@@ -27,21 +27,34 @@ class SCWPG_Vulnerabilities {
 			}
 			$data = $this->request( 'plugins/' . rawurlencode( $slug ) );
 			if ( ! is_wp_error( $data ) ) {
-				$results[] = array( 'type' => 'plugin', 'slug' => $slug, 'version' => $plugin['Version'], 'data' => $data );
+				$results[] = $this->normalize_result( 'plugin', $slug, $plugin['Version'], $data );
 			}
 		}
 		$themes = wp_get_themes();
 		foreach ( $themes as $slug => $theme ) {
 			$data = $this->request( 'themes/' . rawurlencode( $slug ) );
 			if ( ! is_wp_error( $data ) ) {
-				$results[] = array( 'type' => 'theme', 'slug' => $slug, 'version' => $theme->get( 'Version' ), 'data' => $data );
+				$results[] = $this->normalize_result( 'theme', $slug, $theme->get( 'Version' ), $data );
 			}
 		}
 		$core = $this->request( 'wordpresses/' . rawurlencode( get_bloginfo( 'version' ) ) );
 		if ( ! is_wp_error( $core ) ) {
-			$results[] = array( 'type' => 'wordpress', 'slug' => 'core', 'version' => get_bloginfo( 'version' ), 'data' => $core );
+			$results[] = $this->normalize_result( 'wordpress', 'core', get_bloginfo( 'version' ), $core );
 		}
 		return array( 'checked_at' => current_time( 'mysql', true ), 'provider' => 'WPScan API', 'results' => $results );
+	}
+
+	private function normalize_result( $type, $slug, $version, $data ) {
+		$payload = isset( $data[ $slug ] ) && is_array( $data[ $slug ] ) ? $data[ $slug ] : $data;
+		$advisories = isset( $payload['vulnerabilities'] ) && is_array( $payload['vulnerabilities'] ) ? $payload['vulnerabilities'] : array();
+		return array(
+			'type' => $type,
+			'slug' => $slug,
+			'version' => $version,
+			'advisory_count' => count( $advisories ),
+			'advisories' => array_slice( $advisories, 0, 20 ),
+			'requires_version_review' => true,
+		);
 	}
 
 	private function request( $endpoint ) {
