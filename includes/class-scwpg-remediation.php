@@ -18,12 +18,21 @@ class SCWPG_Remediation {
 		if ( false === get_option( self::BACKUP, false ) ) {
 			update_option( self::BACKUP, is_array( $previous ) ? $previous : array(), false );
 		}
-		$current = array(
+		$current = wp_parse_args( is_array( $previous ) ? $previous : array(), array(
 			'mode' => 'monitor',
-			'login_limit' => in_array( 'login_limit', $controls, true ) ? 1 : 0,
-			'disable_xmlrpc' => in_array( 'disable_xmlrpc', $controls, true ) ? 1 : 0,
-			'disable_registration' => in_array( 'disable_registration', $controls, true ) ? 1 : 0,
-		);
+			'login_limit' => 0,
+			'disable_xmlrpc' => 0,
+			'disable_registration' => 0,
+			'rate_limit' => 0,
+			'allowlist' => array(),
+			'denylist' => array(),
+			'trusted_proxies' => array(),
+		) );
+		foreach ( array( 'login_limit', 'disable_xmlrpc', 'disable_registration' ) as $control ) {
+			if ( in_array( $control, $controls, true ) ) {
+				$current[ $control ] = 1;
+			}
+		}
 		update_option( SCWPG_Firewall::OPTION, $current, false );
 		update_option( self::OPTION, $current, false );
 		return $current;
