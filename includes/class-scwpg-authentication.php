@@ -54,7 +54,7 @@ class SCWPG_Authentication {
 			return new WP_Error( 'scwpg_mfa_key_unavailable', __( 'MFA secret could not be decrypted. Contact a site administrator to recover account access.', 'sc-wp-guardian' ) );
 		}
 		if ( $secret ) {
-			$code = isset( $_POST['scwpg_totp_code'] ) ? strtoupper( preg_replace( '/[^A-Z0-9]/', '', wp_unslash( $_POST['scwpg_totp_code'] ) ) ) : '';
+			$code = isset( $_POST['scwpg_totp_code'] ) ? strtoupper( preg_replace( '/[^A-Z0-9]/i', '', wp_unslash( $_POST['scwpg_totp_code'] ) ) ) : '';
 			if ( ! self::verify_totp( $secret, $code, time() ) && ! $this->consume_recovery_code( $user->ID, $code ) ) {
 				set_transient( $rate_key, $failures + 1, self::RATE_WINDOW );
 				return new WP_Error( 'scwpg_totp_failed', __( 'The authenticator code is invalid or expired.', 'sc-wp-guardian' ) );
@@ -88,7 +88,7 @@ class SCWPG_Authentication {
 
 	public function activate_enrollment( $user_id, $code ) {
 		$secret = $this->pending_secret( $user_id );
-		if ( ! $secret || ( ! self::verify_totp( $secret, $code, time() ) && ! $this->consume_recovery_code( $user_id, $code ) ) ) {
+		if ( ! $secret || ! self::verify_totp( $secret, $code, time() ) ) {
 			return new WP_Error( 'scwpg_totp_enrollment', __( 'The code did not verify. Check the authenticator time and try again.', 'sc-wp-guardian' ) );
 		}
 		$encrypted = $this->encrypt( $secret );
@@ -110,7 +110,7 @@ class SCWPG_Authentication {
 
 	public function disable_mfa( $user_id, $code ) {
 		$secret = $this->active_secret( $user_id );
-		if ( ! $secret || ! self::verify_totp( $secret, $code, time() ) ) {
+		if ( is_wp_error( $secret ) || ! $secret || ( ! self::verify_totp( $secret, $code, time() ) && ! $this->consume_recovery_code( $user_id, $code ) ) ) {
 			return new WP_Error( 'scwpg_totp_disable', __( 'A valid current authenticator code is required to disable MFA.', 'sc-wp-guardian' ) );
 		}
 		delete_user_meta( $user_id, self::ACTIVE_META );
