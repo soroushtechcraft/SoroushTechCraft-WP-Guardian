@@ -19,7 +19,7 @@ WP Guardian combines transparent security checks, request inspection, login thro
 - Explicitly approved runtime hardening with a saved settings snapshot and rollback.
 - TOTP multi-factor authentication for standard WordPress password logins, encrypted secrets at rest and one-time recovery codes.
 - Optional Cloudflare Turnstile CAPTCHA integration with server-side verification.
-- Bounded heuristic malware scanning across WordPress core, plugins, themes and uploads, with explicit false-positive caveats.
+- Bounded heuristic malware scanning across WordPress core, plugins, themes, must-use plugins, uploads, posts and non-secret options, with explicit false-positive caveats.
 - Hash-verified file quarantine/restore that fails closed unless an external non-web-root directory is configured.
 - TOTP MFA with encrypted secrets and one-time recovery codes for standard WordPress logins.
 - Optional Cloudflare Turnstile CAPTCHA with server-side verification.
