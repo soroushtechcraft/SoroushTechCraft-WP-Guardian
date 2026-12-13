@@ -1,96 +1,206 @@
 # SoroushTechCraft WP Guardian
 
-**WordPress Security Monitoring & Hardening Suite**  
-*Secure your WordPress. Stay in control.*
+<p align="center">
+  <strong>Secure Your WordPress. Stay in Control.</strong><br>
+  WordPress Security Monitoring &amp; Hardening Suite
+</p>
 
-WP Guardian combines transparent security checks, request inspection, login throttling, file integrity baselines, optional vulnerability intelligence and explicitly approved runtime hardening.
+<p align="center">
+  <a href="#english">🇬🇧 English</a> ·
+  <a href="#فارسی">🇮🇷 فارسی</a> ·
+  <a href="#русский">🇷🇺 Русский</a>
+</p>
 
-## Current development version: 0.3.0-beta.1
+<p align="center">
+  <a href="https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/actions"><img alt="CI" src="https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/actions/workflows/wordpress-integration.yml/badge.svg"></a>
+  <img alt="Version" src="https://img.shields.io/badge/version-0.3.0--beta.1-00a86b">
+  <img alt="License" src="https://img.shields.io/badge/license-GPL--2.0--or--later-blue">
+  <img alt="WordPress" src="https://img.shields.io/badge/WordPress-6.2%2B-21759b">
+  <img alt="PHP" src="https://img.shields.io/badge/PHP-7.4%2B-777bb4">
+</p>
 
-### Implemented modules
-- Core, plugin, theme and WordPress configuration health checks.
-- Layered request firewall with monitor/block modes, bounded GET/POST payload inspection, exact IP allow/deny lists, trusted proxy parsing and optional per-path rate limiting.
-- Failed-login throttling (8 failures per 15-minute window per trusted-proxy-aware client IP).
-- Optional XML-RPC and public-registration restrictions.
-- SHA-256 baseline and daily scheduled change detection for WordPress root files, core, plugins and themes.
-- Official WordPress core checksum comparison.
-- Local security event history (bounded retention).
-- Optional WPScan API lookups with fixed-version/introduced-version checks and explicit unknown applicability states.
-- Explicitly approved runtime hardening with a saved settings snapshot and rollback.
-- TOTP multi-factor authentication for standard WordPress password logins, encrypted secrets at rest and one-time recovery codes.
-- Optional Cloudflare Turnstile CAPTCHA integration with server-side verification.
-- Bounded heuristic malware scanning across WordPress core, third-party plugins, themes, must-use plugins, uploads, and bounded samples of posts and non-secret options. WP Guardian's own plugin directory is excluded from heuristic scanning to avoid matching its signature definitions; use file-integrity monitoring for that directory.
-- Hash-verified file quarantine/restore that fails closed unless an external non-web-root directory is configured.
-- Administrator dashboard for protection and monitoring.
-- Disposable WordPress + MariaDB integration smoke-test workflow.
+---
 
-## Important setup
+<a id="english"></a>
+## 🇬🇧 English
 
-To enable optional integrations, configure credentials and a private quarantine directory in `wp-config.php` (never commit these values):
+**SoroushTechCraft WP Guardian** is an evolving WordPress security monitoring and hardening plugin. It brings security visibility and administrator-controlled protection into one dashboard.
+
+### Current version
+**0.3.0-beta.1** — development beta. Not a feature-equivalent replacement for Wordfence or Solid Security.
+
+### Features currently implemented
+- WordPress core, plugin, theme and configuration health checks.
+- Local request firewall with monitor/block modes, bounded GET/POST inspection, IP allow/deny lists, trusted-proxy parsing and optional per-path rate limiting.
+- Failed-login throttling and optional XML-RPC/public-registration restrictions.
+- SHA-256 integrity baseline, daily scheduled checks and official WordPress core checksum comparison.
+- Local security event history.
+- Optional WPScan API advisory lookups with conservative affected/not-affected/unknown applicability classification.
+- Administrator-approved reversible runtime hardening with settings snapshot and rollback.
+- TOTP MFA for standard WordPress password logins, encrypted secrets and one-time recovery codes.
+- Optional Cloudflare Turnstile login verification.
+- Bounded heuristic malware scanning of executable files and selected database content.
+- Explicit file quarantine and hash-verified restore, only when an external non-web-root directory is configured.
+
+### Installation
+1. Download the installable plugin ZIP from the [latest repository source archive](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/archive/refs/heads/main.zip).
+2. In WordPress, open **Plugins → Add New → Upload Plugin**.
+3. Select the ZIP, install it and activate **SoroushTechCraft WP Guardian**.
+4. Open **WP Guardian → Protection & Monitoring**.
+5. Start with firewall **monitor mode**. Review findings before enabling blocking or hardening.
+
+### Optional integrations
+Add only the credentials you actually use to `wp-config.php`; never commit real keys:
 
 ```php
-define( 'SCWPG_WPSCAN_API_TOKEN', 'your-token-from-wpscan' );
+define( 'SCWPG_WPSCAN_API_TOKEN', 'your-wpscan-token' );
 define( 'SCWPG_TURNSTILE_SITE_KEY', 'your-turnstile-site-key' );
 define( 'SCWPG_TURNSTILE_SECRET_KEY', 'your-turnstile-secret-key' );
 define( 'SCWPG_QUARANTINE_DIR', '/absolute/path/outside/public-web-root/wp-guardian-quarantine' );
 ```
 
-Never commit real credentials. WPScan may impose quotas and its coverage is not exhaustive. For Turnstile, define `SCWPG_TURNSTILE_SITE_KEY` and `SCWPG_TURNSTILE_SECRET_KEY`. For quarantine, create a writable directory outside both the WordPress installation and the web document root, ensure it is not group/world writable, then define `SCWPG_QUARANTINE_DIR` to its absolute path. If the plugin cannot prove the directory is outside web roots, quarantine refuses to move files.
+The quarantine directory must be writable, outside both the WordPress installation and the public document root, and not group/world writable. Quarantine refuses to operate when these conditions cannot be verified.
 
-## Installation
+### Security limitations — read before testing
+- The firewall is a bundled local heuristic ruleset, not a managed commercial WAF feed, IP reputation network or virtual-patching service.
+- Malware detection is heuristic and bounded. Findings are indicators, not proof; false positives and false negatives are possible.
+- Database indicators are not automatically remediated or quarantined.
+- Integrity checks depend on a locally created baseline and do not prove that the baseline is clean. Uploads/cache are not part of the integrity baseline.
+- MFA covers the standard WordPress login flow, not application passwords or external identity providers.
+- WPScan depends on its API coverage, schema, availability and quota.
+- No independent third-party security audit or penetration test has been completed.
 
-1. Download a validated ZIP from GitHub Releases when a release is published.
-2. Upload it through **Plugins → Add New → Upload Plugin**.
-3. Activate the plugin.
-4. Open **WP Guardian → Protection & Monitoring**.
-5. Start in firewall monitor mode. Create an integrity baseline only after verifying the installation is clean.
+**Test on staging with a verified backup.** Keep the firewall in monitor mode until you have reviewed its behavior. This is a beta security tool, not a guarantee against compromise.
 
-## Security and operational limitations
+### Project and security
+- [Security review](SECURITY-REVIEW.md)
+- [Security testing notes](SECURITY-TESTING.md)
+- [Open feature-parity and independent-audit gates](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/issues/3)
+- [GitHub repository](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian)
+- [LinkedIn](https://www.linkedin.com/in/soroushsoleimani/)
 
-This project is not yet a feature-equivalent replacement for Wordfence or Solid Security (formerly iThemes Security). The firewall uses a bundled local heuristic ruleset; it is not a remotely managed vendor rules feed, reputation service or virtual-patching network. Rules can produce false positives and false negatives. Blocking mode can disrupt legitimate requests. Login throttling by IP can affect users behind shared NAT. Integrity checks compare against a local baseline, do not establish that the baseline is clean, exclude uploads/cache, and have bounded file limits. WPScan intelligence requires an API token and depends on third-party coverage and availability.
+---
 
-Malware heuristics are not proof of infection and can produce false positives or miss unknown malware. Quarantine is disabled by default and requires an externally configured directory outside both WordPress and the web document root. MFA does not cover application passwords or external authentication flows. Recovery codes are displayed once after enrollment and should be stored offline. CAPTCHA requires site/secret keys and a working Cloudflare verification endpoint. No independent third-party security audit has been completed. Automated CI and disposable WordPress integration tests do not constitute an independent penetration test. Validate on staging and retain verified backups.
+<a id="فارسی"></a>
+## 🇮🇷 فارسی
 
-## Remaining parity work (not implemented in 0.3.0-beta.1)
+**SoroushTechCraft WP Guardian** افزونه‌ای در حال توسعه برای پایش امنیت و تقویت کنترل‌شدهٔ وردپرس است. هدف آن ارائهٔ دید امنیتی و ابزارهای حفاظتی تحت کنترل مدیر، در یک پیشخوان واحد است.
 
-The following capabilities are required before claiming broad feature parity with mature security suites:
+### نسخهٔ فعلی
+**0.3.0-beta.1** — نسخهٔ بتای توسعه. این افزونه هنوز از نظر پوشش قابلیت‌ها جایگزین هم‌سطح Wordfence یا Solid Security نیست.
 
-- Signature intelligence, deeper database-content scanning, false-positive tuning and vendor-verified malware definitions.
-- Maintained managed WAF rules, IP reputation, allow/deny lists, trusted-proxy configuration, rate controls by account and endpoint, and carefully tested virtual patching.
-- Broader MFA coverage for application passwords and external authentication flows, password policy, session controls, and recovery-safe account protection.
-- Complete advisory range parsing, CVE/CVSS severity metadata and display, provider freshness checks, signed update feeds and automated advisory refresh.
-- Scheduled full malware scans, notification delivery, downloadable reports, multisite support and broader server/PHP/WordPress compatibility coverage.
-- A hardened remediation engine with per-action previews, verified backups, rollback tests and audit history.
-- Independent third-party penetration testing and remediation of all accepted findings.
+### قابلیت‌های پیاده‌سازی‌شده
+- بررسی وضعیت امنیتی هستهٔ وردپرس، افزونه‌ها، پوسته‌ها و تنظیمات.
+- فایروال محلی با حالت پایش/مسدودسازی، بررسی محدود درخواست‌های GET/POST، فهرست مجاز و مسدود IP، تشخیص IP با درنظرگرفتن پراکسی معتمد و محدودسازی نرخ درخواست در مسیرهای انتخابی.
+- محدودسازی تلاش‌های ناموفق ورود و امکان محدودسازی XML-RPC و ثبت‌نام عمومی.
+- ایجاد مبنای یکپارچگی SHA-256، بررسی روزانهٔ تغییرات و مقایسهٔ checksum رسمی هستهٔ وردپرس.
+- تاریخچهٔ محلی رویدادهای امنیتی.
+- دریافت اختیاری هشدارهای WPScan و طبقه‌بندی محتاطانهٔ وضعیت آسیب‌پذیری به شکل affected / not affected / unknown.
+- سخت‌سازی قابل بازگشت و فقط با تأیید مدیر، همراه با snapshot تنظیمات و امکان rollback.
+- احراز هویت چندمرحله‌ای TOTP برای ورود استاندارد وردپرس، رمزنگاری secretها و کدهای بازیابی یک‌بارمصرف.
+- CAPTCHA اختیاری Cloudflare Turnstile برای ورود.
+- اسکن اکتشافی و محدود بدافزار در فایل‌های اجرایی و نمونه‌هایی از محتوای پایگاه داده.
+- قرنطینهٔ صریح فایل و بازیابی با بررسی هش؛ فقط در صورت تعریف مسیر امن خارج از web root.
 
-These are release gates, not claims about existing functionality.
+### نصب
+1. فایل ZIP نصب را از [آرشیو سورس مخزن](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/archive/refs/heads/main.zip) دریافت کنید.
+2. در پیشخوان وردپرس به **افزونه‌ها ← افزودن افزونه ← بارگذاری افزونه** بروید.
+3. ZIP را انتخاب، نصب و افزونهٔ **SoroushTechCraft WP Guardian** را فعال کنید.
+4. صفحهٔ **WP Guardian → Protection & Monitoring** را باز کنید.
+5. ابتدا فایروال را روی حالت **Monitor** نگه دارید و قبل از فعال‌سازی مسدودسازی یا سخت‌سازی، یافته‌ها را بررسی کنید.
 
-## Languages
+### تنظیم اتصال‌های اختیاری
+فقط کلیدهای موردنیاز خود را در فایل `wp-config.php` تعریف کنید. کلید واقعی را در مخزن عمومی قرار ندهید:
 
-### English
-WP Guardian is a modular security monitoring and hardening assistant for WordPress. It offers request inspection, login throttling, file integrity comparison, optional vulnerability intelligence and administrator-approved runtime controls.
+```php
+define( 'SCWPG_WPSCAN_API_TOKEN', 'your-wpscan-token' );
+define( 'SCWPG_TURNSTILE_SITE_KEY', 'your-turnstile-site-key' );
+define( 'SCWPG_TURNSTILE_SECRET_KEY', 'your-turnstile-secret-key' );
+define( 'SCWPG_QUARANTINE_DIR', '/absolute/path/outside/public-web-root/wp-guardian-quarantine' );
+```
 
-### فارسی
-WP Guardian در نسخهٔ بتای 0.3.0 مجموعه‌ای در حال توسعه برای پایش و تقویت امنیت وردپرس است. امکانات فعلی شامل فایروال محلی مبتنی بر قواعد تشخیصی، محدودسازی ورود، فهرست مجاز/مسدود IP، MFA مبتنی بر TOTP با کدهای بازیابی، CAPTCHA اختیاری Cloudflare Turnstile، اسکن اکتشافی بدافزار در فایل‌ها و نمونه‌هایی از پایگاه داده، قرنطینه و بازیابی فایل با کنترل هش، پایش یکپارچگی و اتصال اختیاری به WPScan است.
+مسیر قرنطینه باید قابل‌نوشتن، خارج از محل نصب وردپرس و خارج از document root عمومی باشد و مجوز نوشتن گروهی/عمومی نداشته باشد. اگر افزونه نتواند این شرایط را تأیید کند، عملیات قرنطینه را متوقف می‌کند.
 
-این نسخه هنوز از نظر پوشش امکانات هم‌سطح Wordfence یا Solid Security نیست. فایروال دارای feed مدیریت‌شدهٔ تجاری نیست و اسکن بدافزار مبتنی بر heuristic است؛ ممکن است خطای مثبت یا منفی داشته باشد. MFA فقط فرم ورود استاندارد وردپرس را پوشش می‌دهد. ممیزی مستقل شخص ثالث و تست نفوذ انجام نشده‌اند. پیش از استفاده عملیاتی، قابلیت‌ها را در محیط staging آزمایش کنید.
+### محدودیت‌های امنیتی — پیش از آزمایش بخوانید
+- فایروال از قواعد اکتشافی محلی استفاده می‌کند و دارای feed تجاری مدیریت‌شده، شبکهٔ اعتبارسنجی IP یا سرویس virtual patching نیست.
+- تشخیص بدافزار اکتشافی و محدود است؛ یافته‌ها نشانه‌اند، نه اثبات آلودگی. احتمال خطای مثبت و منفی وجود دارد.
+- نشانه‌های پایگاه داده به‌صورت خودکار پاک‌سازی یا قرنطینه نمی‌شوند.
+- بررسی یکپارچگی به baseline محلی وابسته است و پاک بودن baseline را اثبات نمی‌کند. uploads و cache در baseline یکپارچگی قرار ندارند.
+- MFA فقط جریان ورود استاندارد وردپرس را پوشش می‌دهد و شامل application passwordها یا سرویس‌های احراز هویت خارجی نیست.
+- داده‌های WPScan به پوشش، ساختار پاسخ، دسترس‌پذیری و سهمیهٔ API آن وابسته است.
+- ممیزی مستقل شخص ثالث و تست نفوذ مستقل انجام نشده است.
 
-### Русский
-WP Guardian 0.3.0-beta.1 — разрабатываемый набор средств мониторинга и усиления безопасности WordPress. Реализованы локальные правила проверки HTTP-запросов, ограничение попыток входа, списки IP, TOTP MFA с одноразовыми кодами восстановления, необязательная CAPTCHA Cloudflare Turnstile, эвристическое сканирование файлов и ограниченных выборок базы данных, карантин и восстановление файлов с проверкой хеша, контроль целостности и интеграция с WPScan.
+**حتماً ابتدا در staging و همراه با نسخهٔ پشتیبان تأییدشده آزمایش کنید.** تا زمان بررسی رفتار فایروال، آن را در حالت Monitor نگه دارید. این محصول بتا است و تضمینی در برابر نفوذ ارائه نمی‌کند.
 
-Версия пока не эквивалентна Wordfence или Solid Security по полноте функций. WAF не использует управляемую коммерческую ленту правил, а эвристическое сканирование может давать ложные срабатывания и пропускать угрозы. MFA защищает только стандартную форму входа WordPress. Независимый аудит и тестирование на проникновение не проводились. Перед эксплуатацией протестируйте все функции в staging-среде.
+### پروژه و امنیت
+- [گزارش بازبینی امنیتی](SECURITY-REVIEW.md)
+- [یادداشت‌های آزمون امنیتی](SECURITY-TESTING.md)
+- [موارد باز برابری قابلیت‌ها و ممیزی مستقل](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/issues/3)
+- [مخزن GitHub](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian)
+- [LinkedIn](https://www.linkedin.com/in/soroushsoleimani/)
 
-## About SoroushTechCraft
+---
 
-- GitHub: https://github.com/soroushtechcraft
-- Project: https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian
-- LinkedIn: https://www.linkedin.com/in/soroushsoleimani/
+<a id="русский"></a>
+## 🇷🇺 Русский
 
-## Security review
+**SoroushTechCraft WP Guardian** — развиваемый плагин для мониторинга безопасности WordPress и контролируемого усиления защиты. Он объединяет сведения о состоянии безопасности и инструменты защиты под управлением администратора.
 
-- Internal self-review: [SECURITY-REVIEW.md](SECURITY-REVIEW.md)
-- External audit and feature-parity release gates: [GitHub Issue #3](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/issues/3)
+### Текущая версия
+**0.3.0-beta.1** — бета-версия в разработке. По полноте функций плагин пока не является равноценной заменой Wordfence или Solid Security.
 
-## License
+### Реализованные возможности
+- Проверка состояния ядра WordPress, плагинов, тем и конфигурации.
+- Локальный межсетевой экран с режимами мониторинга и блокировки, ограниченной проверкой GET/POST, списками разрешённых и запрещённых IP, обработкой доверенных прокси и необязательным ограничением частоты запросов по путям.
+- Ограничение неудачных попыток входа и необязательное отключение XML-RPC и публичной регистрации.
+- Базовый снимок целостности SHA-256, ежедневная проверка изменений и сравнение официальных контрольных сумм ядра WordPress.
+- Локальная история событий безопасности.
+- Необязательные запросы к WPScan API с осторожной классификацией уязвимостей: affected / not affected / unknown.
+- Обратимое усиление настроек только после подтверждения администратора, с сохранением снимка и возможностью отката.
+- TOTP MFA для стандартной формы входа WordPress, шифрование секретов и одноразовые коды восстановления.
+- Необязательная проверка Cloudflare Turnstile при входе.
+- Ограниченное эвристическое сканирование исполняемых файлов и отдельных фрагментов содержимого базы данных.
+- Явно подтверждаемая отправка файлов в карантин и восстановление с проверкой хеша; требуется безопасный каталог вне web root.
+
+### Установка
+1. Скачайте ZIP-архив исходного кода из [репозитория проекта](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/archive/refs/heads/main.zip).
+2. В панели WordPress откройте **Плагины → Добавить новый → Загрузить плагин**.
+3. Выберите ZIP, установите и активируйте **SoroushTechCraft WP Guardian**.
+4. Откройте **WP Guardian → Protection & Monitoring**.
+5. Сначала используйте режим **Monitor**. Проверьте результаты до включения блокировки или усиления настроек.
+
+### Необязательные интеграции
+Добавляйте в `wp-config.php` только необходимые ключи. Не публикуйте реальные секреты в репозитории:
+
+```php
+define( 'SCWPG_WPSCAN_API_TOKEN', 'your-wpscan-token' );
+define( 'SCWPG_TURNSTILE_SITE_KEY', 'your-turnstile-site-key' );
+define( 'SCWPG_TURNSTILE_SECRET_KEY', 'your-turnstile-secret-key' );
+define( 'SCWPG_QUARANTINE_DIR', '/absolute/path/outside/public-web-root/wp-guardian-quarantine' );
+```
+
+Каталог карантина должен быть доступен для записи, находиться вне установки WordPress и публичного document root, а также не иметь прав записи для группы и остальных пользователей. Если плагин не может подтвердить эти условия, карантин не выполняется.
+
+### Ограничения безопасности — прочитайте перед тестированием
+- Межсетевой экран использует локальные эвристические правила и не предоставляет управляемую коммерческую ленту WAF, сеть репутации IP или сервис virtual patching.
+- Обнаружение вредоносного ПО ограничено эвристиками. Результаты являются индикаторами, а не доказательством заражения; возможны ложные срабатывания и пропуски.
+- Индикаторы базы данных автоматически не исправляются и не помещаются в карантин.
+- Проверка целостности зависит от локального baseline и не доказывает его чистоту. uploads и cache не входят в baseline целостности.
+- MFA защищает стандартный процесс входа WordPress, но не application passwords и внешние провайдеры аутентификации.
+- WPScan зависит от охвата API, схемы ответов, доступности сервиса и квот.
+- Независимый сторонний аудит безопасности и независимое тестирование на проникновение не проводились.
+
+**Сначала тестируйте на staging-среде с проверенной резервной копией.** До проверки поведения оставьте межсетевой экран в режиме Monitor. Это бета-инструмент безопасности, а не гарантия защиты от компрометации.
+
+### Проект и безопасность
+- [Внутренний обзор безопасности](SECURITY-REVIEW.md)
+- [Заметки по тестированию безопасности](SECURITY-TESTING.md)
+- [Открытые требования к паритету функций и независимому аудиту](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/issues/3)
+- [Репозиторий GitHub](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian)
+- [LinkedIn](https://www.linkedin.com/in/soroushsoleimani/)
+
+---
+
+## License / مجوز / Лицензия
 
 GPL-2.0-or-later.
