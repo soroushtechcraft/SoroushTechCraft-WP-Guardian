@@ -19,20 +19,27 @@ WP Guardian combines transparent security checks, request inspection, login thro
 - Explicitly approved runtime hardening with a saved settings snapshot and rollback.
 - TOTP multi-factor authentication for standard WordPress password logins, encrypted secrets at rest and one-time recovery codes.
 - Optional Cloudflare Turnstile CAPTCHA integration with server-side verification.
-- Bounded heuristic malware scanning across WordPress core, plugins, themes and uploads.
+- Bounded heuristic malware scanning across WordPress core, plugins, themes and uploads, with explicit false-positive caveats.
+- Hash-verified file quarantine/restore that fails closed unless an external non-web-root directory is configured.
+- TOTP MFA with encrypted secrets and one-time recovery codes for standard WordPress logins.
+- Optional Cloudflare Turnstile CAPTCHA with server-side verification.
+- Local WAF controls for request inspection, exact IP allow/deny lists, trusted proxies and per-path throttling.
 - Explicit administrator-approved quarantine and hash-verified restore, fail-closed unless an external non-web-root quarantine directory is configured.
 - Administrator dashboard for protection and monitoring.
 - Disposable WordPress + MariaDB integration smoke-test workflow.
 
 ## Important setup
 
-To enable vulnerability intelligence, define the WPScan API token in `wp-config.php`:
+To enable optional integrations, configure credentials and a private quarantine directory in `wp-config.php` (never commit these values):
 
 ```php
 define( 'SCWPG_WPSCAN_API_TOKEN', 'your-token-from-wpscan' );
+define( 'SCWPG_TURNSTILE_SITE_KEY', 'your-turnstile-site-key' );
+define( 'SCWPG_TURNSTILE_SECRET_KEY', 'your-turnstile-secret-key' );
+define( 'SCWPG_QUARANTINE_DIR', '/absolute/path/outside/public-web-root/wp-guardian-quarantine' );
 ```
 
-Never commit a real token. The provider may impose quotas and its coverage is not exhaustive.
+Never commit real credentials. WPScan may impose quotas and its coverage is not exhaustive. For Turnstile, define `SCWPG_TURNSTILE_SITE_KEY` and `SCWPG_TURNSTILE_SECRET_KEY`. For quarantine, create a writable directory outside both the WordPress installation and the web document root, ensure it is not group/world writable, then define `SCWPG_QUARANTINE_DIR` to its absolute path. If the plugin cannot prove the directory is outside web roots, quarantine refuses to move files.
 
 ## Installation
 
