@@ -11,12 +11,14 @@ class SCWPG_Security_Admin {
 	private $vulnerabilities;
 	private $remediation;
 	private $malware;
+	private $authentication;
 
 	public function __construct() {
 		$this->integrity = new SCWPG_Integrity();
 		$this->vulnerabilities = new SCWPG_Vulnerabilities();
 		$this->remediation = new SCWPG_Remediation();
 		$this->malware = new SCWPG_Malware();
+		$this->authentication = new SCWPG_Authentication();
 	}
 
 	public function register() {
@@ -31,6 +33,9 @@ class SCWPG_Security_Admin {
 		add_action( 'admin_post_scwpg_malware_scan', array( $this, 'malware_scan' ) );
 		add_action( 'admin_post_scwpg_malware_quarantine', array( $this, 'malware_quarantine' ) );
 		add_action( 'admin_post_scwpg_malware_restore', array( $this, 'malware_restore' ) );
+		add_action( 'admin_post_scwpg_mfa_begin', array( $this, 'mfa_begin' ) );
+		add_action( 'admin_post_scwpg_mfa_activate', array( $this, 'mfa_activate' ) );
+		add_action( 'admin_post_scwpg_mfa_disable', array( $this, 'mfa_disable' ) );
 	}
 
 	public function add_submenu() {
@@ -100,6 +105,26 @@ class SCWPG_Security_Admin {
 		$this->redirect( 'firewall', 'saved' );
 	}
 
+	public function mfa_begin() {
+		$this->guard( 'scwpg_mfa_begin' );
+		$this->authentication->begin_enrollment( get_current_user_id() );
+		$this->redirect( 'mfa', 'pending' );
+	}
+
+	public function mfa_activate() {
+		$this->guard( 'scwpg_mfa_activate' );
+		$code = isset( $_POST['totp_code'] ) ? preg_replace( '/[^0-9]/', '', wp_unslash( $_POST['totp_code'] ) ) : '';
+		$result = $this->authentication->activate_enrollment( get_current_user_id(), $code );
+		$this->redirect( 'mfa', is_wp_error( $result ) ? 'invalid-code' : 'enabled' );
+	}
+
+	public function mfa_disable() {
+		$this->guard( 'scwpg_mfa_disable' );
+		$code = isset( $_POST['totp_code'] ) ? preg_replace( '/[^0-9]/', '', wp_unslash( $_POST['totp_code'] ) ) : '';
+		$result = $this->authentication->disable_mfa( get_current_user_id(), $code );
+		$this->redirect( 'mfa', is_wp_error( $result ) ? 'invalid-code' : 'disabled' );
+	}
+
 	public function malware_scan() {
 		$this->guard( 'scwpg_malware_scan' );
 		$result = $this->malware->scan();
@@ -160,6 +185,9 @@ class SCWPG_Security_Admin {
 		$malware = get_transient( 'scwpg_malware_result_' . get_current_user_id() );
 		$quarantine = $this->malware->list_quarantine();
 		$malware_action = get_transient( 'scwpg_malware_action_' . get_current_user_id() );
+		$current_user_id = get_current_user_id();
+		$mfa_active = (bool) $this->authentication->active_secret( $current_user_id );
+		$mfa_pending = $this->authentication->pending_secret( $current_user_id );
 		$events = get_option( 'scwpg_security_events', array() );
 		$events = is_array( $events ) ? array_slice( $events, 0, 20 ) : array();
 		?>
@@ -188,6 +216,20 @@ class SCWPG_Security_Admin {
 				<?php endif; ?>
 				<?php $this->post_form( 'scwpg_core_verify', 'scwpg_core_verify' ); ?><?php submit_button( __( 'Verify official WordPress core checksums', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form>
 				<?php if ( is_wp_error( $core_checksums ) ) : ?><p><?php echo esc_html( $core_checksums->get_error_message() ); ?></p><?php elseif ( is_array( $core_checksums ) ) : ?><p><?php echo esc_html( sprintf( __( 'Official checksum comparison: %1$d files checked; %2$d mismatches; WordPress %3$s.', 'sc-wp-guardian' ), $core_checksums['checked'], count( $core_checksums['issues'] ), $core_checksums['version'] ) ); ?></p><?php endif; ?>
+			</section>
+			<section class="scwpg-finding">
+				<h2><?php esc_html_e( 'Multi-factor authentication & CAPTCHA', 'sc-wp-guardian' ); ?></h2>
+				<p><?php esc_html_e( 'TOTP multi-factor authentication is available for the currently signed-in administrator account. Enroll with an authenticator app and keep your phone clock synchronized. MFA applies to the standard WordPress login form; application passwords and external authentication flows are not covered by this module.', 'sc-wp-guardian' ); ?></p>
+				<?php if ( $mfa_active ) : ?>
+					<p><strong><?php esc_html_e( 'TOTP MFA is enabled for your account.', 'sc-wp-guardian' ); ?></strong></p>
+					<?php $this->post_form( 'scwpg_mfa_disable', 'scwpg_mfa_disable' ); ?><label><?php esc_html_e( 'Current authenticator code', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label> <?php submit_button( __( 'Disable MFA', 'sc-wp-guardian' ), 'delete', 'submit', false ); ?></form>
+				<?php elseif ( $mfa_pending ) : ?>
+					<p><?php esc_html_e( 'Add this secret manually to your TOTP authenticator app. It is displayed only while enrollment is pending.', 'sc-wp-guardian' ); ?></p><p><code><?php echo esc_html( $mfa_pending ); ?></code></p>
+					<?php $this->post_form( 'scwpg_mfa_activate', 'scwpg_mfa_activate' ); ?><label><?php esc_html_e( 'Enter the six-digit code from your authenticator app', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label> <?php submit_button( __( 'Verify and enable MFA', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
+				<?php else : ?>
+					<?php $this->post_form( 'scwpg_mfa_begin', 'scwpg_mfa_begin' ); ?><?php submit_button( __( 'Set up TOTP MFA for my account', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
+				<?php endif; ?>
+				<p><?php esc_html_e( 'Optional Cloudflare Turnstile login CAPTCHA can be enabled by defining SCWPG_TURNSTILE_SITE_KEY and SCWPG_TURNSTILE_SECRET_KEY in wp-config.php. Never commit the secret key. If the provider is unavailable, the challenge fails closed for password logins.', 'sc-wp-guardian' ); ?></p>
 			</section>
 			<section class="scwpg-finding">
 				<h2><?php esc_html_e( 'Malware heuristics & quarantine', 'sc-wp-guardian' ); ?></h2>
