@@ -8,8 +8,8 @@ defined( 'ABSPATH' ) || exit;
 
 class SCWPG_Integrity {
 	const OPTION = 'scwpg_integrity_baseline';
-	const MAX_FILES = 12000;
-	const MAX_FILE_BYTES = 5242880;
+	const MAX_FILES = 6000;
+	const MAX_FILE_BYTES = 2097152;
 
 	/** Build a bounded baseline for core, plugins and themes. */
 	public function create_baseline() {
