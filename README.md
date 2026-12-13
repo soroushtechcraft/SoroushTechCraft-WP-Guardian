@@ -43,11 +43,7 @@
 - Explicit file quarantine and hash-verified restore, only when an external non-web-root directory is configured.
 
 ### Installation
-1. Download the installable plugin ZIP from the [latest repository source archive](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/archive/refs/heads/main.zip).
-2. In WordPress, open **Plugins → Add New → Upload Plugin**.
-3. Select the ZIP, install it and activate **SoroushTechCraft WP Guardian**.
-4. Open **WP Guardian → Protection & Monitoring**.
-5. Start with firewall **monitor mode**. Review findings before enabling blocking or hardening.
+**Do not upload GitHub's automatic Source code ZIP.** It is a repository snapshot, not the curated install package. The project is under a hosting-security review after a server-side malware alert on 2026-12-13. Do not install this beta on a production site. A reviewed, host-compatible release package will be published only after the alert signature is identified and the package is validated. For now, use a disposable local/staging WordPress instance only.
 
 ### Optional integrations
 Add only the credentials you actually use to `wp-config.php`; never commit real keys:
@@ -103,11 +99,7 @@ The quarantine directory must be writable, outside both the WordPress installati
 - قرنطینهٔ صریح فایل و بازیابی با بررسی هش؛ فقط در صورت تعریف مسیر امن خارج از web root.
 
 ### نصب
-1. فایل ZIP نصب را از [آرشیو سورس مخزن](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/archive/refs/heads/main.zip) دریافت کنید.
-2. در پیشخوان وردپرس به **افزونه‌ها ← افزودن افزونه ← بارگذاری افزونه** بروید.
-3. ZIP را انتخاب، نصب و افزونهٔ **SoroushTechCraft WP Guardian** را فعال کنید.
-4. صفحهٔ **WP Guardian → Protection & Monitoring** را باز کنید.
-5. ابتدا فایروال را روی حالت **Monitor** نگه دارید و قبل از فعال‌سازی مسدودسازی یا سخت‌سازی، یافته‌ها را بررسی کنید.
+**آرشیو خودکار Source code در GitHub را بارگذاری نکنید.** آن فایل صرفاً snapshot مخزن است و بستهٔ نصب پالایش‌شده محسوب نمی‌شود. پس از هشدار امنیتی سرور در تاریخ ۱۳ دسامبر ۲۰۲۶، این نسخه تحت بررسی امنیتی هاست قرار دارد. تا شناسایی امضای دقیق هشدار و اعتبارسنجی بسته، این نسخه را روی سایت عملیاتی نصب نکنید. فعلاً فقط در محیط آزمایشی ایزوله از آن استفاده شود.
 
 ### تنظیم اتصال‌های اختیاری
 فقط کلیدهای موردنیاز خود را در فایل `wp-config.php` تعریف کنید. کلید واقعی را در مخزن عمومی قرار ندهید:
@@ -163,11 +155,7 @@ define( 'SCWPG_QUARANTINE_DIR', '/absolute/path/outside/public-web-root/wp-guard
 - Явно подтверждаемая отправка файлов в карантин и восстановление с проверкой хеша; требуется безопасный каталог вне web root.
 
 ### Установка
-1. Скачайте ZIP-архив исходного кода из [репозитория проекта](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/archive/refs/heads/main.zip).
-2. В панели WordPress откройте **Плагины → Добавить новый → Загрузить плагин**.
-3. Выберите ZIP, установите и активируйте **SoroushTechCraft WP Guardian**.
-4. Откройте **WP Guardian → Protection & Monitoring**.
-5. Сначала используйте режим **Monitor**. Проверьте результаты до включения блокировки или усиления настроек.
+**Не загружайте автоматический архив GitHub Source code.** Это снимок репозитория, а не подготовленный установочный пакет. После серверного предупреждения о вредоносном файле от 13 декабря 2026 года версия проходит дополнительную проверку. Не устанавливайте её на рабочий сайт до определения точной сигнатуры и проверки пакета. Пока используйте только изолированную тестовую среду.
 
 ### Необязательные интеграции
 Добавляйте в `wp-config.php` только необходимые ключи. Не публикуйте реальные секреты в репозитории:
