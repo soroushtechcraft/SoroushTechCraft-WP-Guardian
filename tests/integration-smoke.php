@@ -102,7 +102,7 @@ if ( ! is_wp_error( $quarantine_result ) ) {
 }
 
 $affected = SCWPG_Vulnerabilities::evaluate_advisory( '1.2.2', array( 'introduced_in' => '1.2.0', 'fixed_in' => '1.2.3' ) );
-$patched = SCWPG_Vulnerabilities::evaluate_advisory( '1.2.3', array( 'fixed_in' => '1.2.3' ) );
+$patched = SCWPG_Vulnerabilities::evaluate_advisory( '1.2.3', array( 'introduced_in' => '1.2.0', 'fixed_in' => '1.2.3' ) );
 $unknown = SCWPG_Vulnerabilities::evaluate_advisory( '1.2.2', array( 'fixed_in' => '1.2.3' ) );
 if ( 'affected' !== $affected || 'not_affected' !== $patched || 'unknown' !== $unknown ) {
 	fwrite( STDERR, "Version-aware vulnerability assessment test failed.\\n" );
