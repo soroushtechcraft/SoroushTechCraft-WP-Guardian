@@ -69,6 +69,14 @@ if ( ! is_wp_error( $quarantine_result ) ) {
 	exit( 1 );
 }
 
+$affected = SCWPG_Vulnerabilities::evaluate_advisory( '1.2.2', array( 'fixed_in' => '1.2.3' ) );
+$patched = SCWPG_Vulnerabilities::evaluate_advisory( '1.2.3', array( 'fixed_in' => '1.2.3' ) );
+$unknown = SCWPG_Vulnerabilities::evaluate_advisory( '1.2.2', array( 'title' => 'No version range' ) );
+if ( 'affected' !== $affected || 'not_affected' !== $patched || 'unknown' !== $unknown ) {
+	fwrite( STDERR, "Version-aware vulnerability assessment test failed.\\n" );
+	exit( 1 );
+}
+
 if ( ! SCWPG_Authentication::verify_totp( 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '287082', 59 ) || SCWPG_Authentication::verify_totp( 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '000000', 59 ) ) {
 	fwrite( STDERR, "TOTP RFC 6238 verification test failed.\\n" );
 	exit( 1 );
