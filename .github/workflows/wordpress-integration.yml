@@ -1,0 +1,53 @@
+name: WordPress integration tests
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  wordpress-integration:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: wordpress
+          MARIADB_USER: wordpress
+          MARIADB_PASSWORD: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: mysqli, curl, dom, json, mbstring, xml, zip
+      - name: Install WP-CLI
+        run: |
+          curl -sSLo wp-cli.phar https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          chmod +x wp-cli.phar
+          sudo mv wp-cli.phar /usr/local/bin/wp
+      - name: Install disposable WordPress
+        run: |
+          mkdir -p /tmp/wp-test /tmp/wp-guardian-quarantine
+          chmod 700 /tmp/wp-guardian-quarantine
+          cd /tmp/wp-test
+          wp core download --allow-root
+          wp config create --dbname=wordpress --dbuser=wordpress --dbpass=wordpress --dbhost=127.0.0.1 --allow-root
+          wp config set SCWPG_QUARANTINE_DIR /tmp/wp-guardian-quarantine --allow-root
+          wp config set SCWPG_TURNSTILE_SITE_KEY test-site-key --allow-root
+          wp config set SCWPG_TURNSTILE_SECRET_KEY test-secret-key --allow-root
+          wp core install --url=http://localhost --title="WP Guardian CI" --admin_user=admin --admin_password="ci-password-not-for-production" --admin_email=ci@example.test --allow-root
+          mkdir -p wp-content/plugins/soroushtechcraft-wp-guardian
+          cp -R "$GITHUB_WORKSPACE"/. wp-content/plugins/soroushtechcraft-wp-guardian/
+          wp plugin activate soroushtechcraft-wp-guardian --allow-root
+          php wp-content/plugins/soroushtechcraft-wp-guardian/tests/integration-smoke.php
