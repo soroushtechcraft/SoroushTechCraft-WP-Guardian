@@ -12,6 +12,7 @@ defined( 'ABSPATH' ) || exit;
 class SCWPG_Authentication {
 	const ACTIVE_META = '_scwpg_totp_secret';
 	const PENDING_META = '_scwpg_totp_pending';
+	const RECOVERY_META = '_scwpg_totp_recovery_hashes';
 	const RATE_WINDOW = 300;
 	const MAX_FAILURES = 5;
 
@@ -50,8 +51,8 @@ class SCWPG_Authentication {
 		}
 		$secret = $this->active_secret( $user->ID );
 		if ( $secret ) {
-			$code = isset( $_POST['scwpg_totp_code'] ) ? preg_replace( '/[^0-9]/', '', wp_unslash( $_POST['scwpg_totp_code'] ) ) : '';
-			if ( ! self::verify_totp( $secret, $code, time() ) ) {
+			$code = isset( $_POST['scwpg_totp_code'] ) ? strtoupper( preg_replace( '/[^A-Z0-9]/', '', wp_unslash( $_POST['scwpg_totp_code'] ) ) ) : '';
+			if ( ! self::verify_totp( $secret, $code, time() ) && ! $this->consume_recovery_code( $user->ID, $code ) ) {
 				set_transient( $rate_key, $failures + 1, self::RATE_WINDOW );
 				return new WP_Error( 'scwpg_totp_failed', __( 'The authenticator code is invalid or expired.', 'sc-wp-guardian' ) );
 			}
@@ -61,8 +62,15 @@ class SCWPG_Authentication {
 	}
 
 	public function begin_enrollment( $user_id ) {
+		if ( ! function_exists( 'openssl_encrypt' ) || ! function_exists( 'random_bytes' ) ) {
+			return new WP_Error( 'scwpg_mfa_crypto_unavailable', __( 'OpenSSL and a secure random source are required to enable MFA.', 'sc-wp-guardian' ) );
+		}
 		$secret = self::base32_encode( random_bytes( 20 ) );
-		update_user_meta( $user_id, self::PENDING_META, $this->encrypt( $secret ) );
+		$encrypted = $this->encrypt( $secret );
+		if ( ! $encrypted ) {
+			return new WP_Error( 'scwpg_mfa_encrypt_failed', __( 'The MFA secret could not be encrypted for storage.', 'sc-wp-guardian' ) );
+		}
+		update_user_meta( $user_id, self::PENDING_META, $encrypted );
 		return $secret;
 	}
 
@@ -73,12 +81,24 @@ class SCWPG_Authentication {
 
 	public function activate_enrollment( $user_id, $code ) {
 		$secret = $this->pending_secret( $user_id );
-		if ( ! $secret || ! self::verify_totp( $secret, $code, time() ) ) {
+		if ( ! $secret || ( ! self::verify_totp( $secret, $code, time() ) && ! $this->consume_recovery_code( $user_id, $code ) ) ) {
 			return new WP_Error( 'scwpg_totp_enrollment', __( 'The code did not verify. Check the authenticator time and try again.', 'sc-wp-guardian' ) );
 		}
-		update_user_meta( $user_id, self::ACTIVE_META, $this->encrypt( $secret ) );
+		$encrypted = $this->encrypt( $secret );
+		if ( ! $encrypted ) {
+			return new WP_Error( 'scwpg_mfa_encrypt_failed', __( 'The MFA secret could not be encrypted for storage.', 'sc-wp-guardian' ) );
+		}
+		update_user_meta( $user_id, self::ACTIVE_META, $encrypted );
 		delete_user_meta( $user_id, self::PENDING_META );
-		return true;
+		$codes = array();
+		$hashes = array();
+		for ( $i = 0; $i < 10; ++$i ) {
+			$recovery = strtoupper( wp_generate_password( 12, false, false ) );
+			$codes[] = $recovery;
+			$hashes[] = password_hash( $recovery, PASSWORD_DEFAULT );
+		}
+		update_user_meta( $user_id, self::RECOVERY_META, $hashes );
+		return array( 'recovery_codes' => $codes );
 	}
 
 	public function disable_mfa( $user_id, $code ) {
@@ -88,6 +108,7 @@ class SCWPG_Authentication {
 		}
 		delete_user_meta( $user_id, self::ACTIVE_META );
 		delete_user_meta( $user_id, self::PENDING_META );
+		delete_user_meta( $user_id, self::RECOVERY_META );
 		return true;
 	}
 
@@ -115,6 +136,24 @@ class SCWPG_Authentication {
 				( ord( $hash[ $position + 3 ] ) & 0xFF );
 			$expected = str_pad( (string) ( $number % 1000000 ), 6, '0', STR_PAD_LEFT );
 			if ( hash_equals( $expected, $code ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private function consume_recovery_code( $user_id, $code ) {
+		if ( ! is_string( $code ) || ! preg_match( '/^[A-Z0-9]{12}$/', $code ) ) {
+			return false;
+		}
+		$hashes = get_user_meta( $user_id, self::RECOVERY_META, true );
+		if ( ! is_array( $hashes ) ) {
+			return false;
+		}
+		foreach ( $hashes as $index => $hash ) {
+			if ( is_string( $hash ) && password_verify( $code, $hash ) ) {
+				unset( $hashes[ $index ] );
+				update_user_meta( $user_id, self::RECOVERY_META, array_values( $hashes ) );
 				return true;
 			}
 		}
@@ -153,7 +192,7 @@ class SCWPG_Authentication {
 		$tag = '';
 		$key = hash( 'sha256', wp_salt( 'auth' ), true );
 		$ciphertext = openssl_encrypt( $plaintext, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag );
-		return false === $ciphertext ? '' : base64_encode( $iv . $tag . $ciphertext );
+		return false === $ciphertext ? false : base64_encode( $iv . $tag . $ciphertext );
 	}
 
 	private function decrypt( $encoded ) {
