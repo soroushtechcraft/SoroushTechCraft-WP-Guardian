@@ -117,7 +117,7 @@ class SCWPG_Security_Admin {
 
 	public function mfa_activate() {
 		$this->guard( 'scwpg_mfa_activate' );
-		$code = isset( $_POST['totp_code'] ) ? preg_replace( '/[^0-9]/', '', wp_unslash( $_POST['totp_code'] ) ) : '';
+		$code = isset( $_POST['totp_code'] ) ? strtoupper( preg_replace( '/[^A-Z0-9]/', '', wp_unslash( $_POST['totp_code'] ) ) ) : '';
 		$result = $this->authentication->activate_enrollment( get_current_user_id(), $code );
 		if ( ! is_wp_error( $result ) && ! empty( $result['recovery_codes'] ) ) {
 			set_transient( 'scwpg_mfa_recovery_' . get_current_user_id(), $result['recovery_codes'], HOUR_IN_SECONDS );
@@ -251,10 +251,10 @@ class SCWPG_Security_Admin {
 				<?php if ( isset( $_GET['mfa'] ) && 'setup-failed' === sanitize_key( wp_unslash( $_GET['mfa'] ) ) ) : ?><p><?php esc_html_e( 'MFA setup failed because secure encryption is unavailable.', 'sc-wp-guardian' ); ?></p><?php endif; ?>
 				<?php if ( $mfa_active ) : ?>
 					<p><strong><?php esc_html_e( 'TOTP MFA is enabled for your account.', 'sc-wp-guardian' ); ?></strong></p>
-					<?php $this->post_form( 'scwpg_mfa_disable', 'scwpg_mfa_disable' ); ?><label><?php esc_html_e( 'Current authenticator code', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="text" maxlength="32" required></label> <?php submit_button( __( 'Disable MFA', 'sc-wp-guardian' ), 'delete', 'submit', false ); ?></form>
+					<?php $this->post_form( 'scwpg_mfa_disable', 'scwpg_mfa_disable' ); ?><label><?php esc_html_e( 'Current authenticator or unused recovery code', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="text" maxlength="32" required></label> <?php submit_button( __( 'Disable MFA', 'sc-wp-guardian' ), 'delete', 'submit', false ); ?></form>
 				<?php elseif ( $mfa_pending ) : ?>
 					<p><?php esc_html_e( 'Add this secret manually to your TOTP authenticator app. It is displayed only while enrollment is pending.', 'sc-wp-guardian' ); ?></p><p><code><?php echo esc_html( $mfa_pending ); ?></code></p>
-					<?php $this->post_form( 'scwpg_mfa_activate', 'scwpg_mfa_activate' ); ?><label><?php esc_html_e( 'Enter the six-digit code from your authenticator app', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label> <?php submit_button( __( 'Verify and enable MFA', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
+					<?php $this->post_form( 'scwpg_mfa_activate', 'scwpg_mfa_activate' ); ?><label><?php esc_html_e( 'Enter the six-digit authenticator code', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label> <?php submit_button( __( 'Verify and enable MFA', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
 				<?php else : ?>
 					<?php $this->post_form( 'scwpg_mfa_begin', 'scwpg_mfa_begin' ); ?><?php submit_button( __( 'Set up TOTP MFA for my account', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
 				<?php endif; ?>
