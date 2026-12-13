@@ -111,14 +111,17 @@ class SCWPG_Security_Admin {
 
 	public function mfa_begin() {
 		$this->guard( 'scwpg_mfa_begin' );
-		$this->authentication->begin_enrollment( get_current_user_id() );
-		$this->redirect( 'mfa', 'pending' );
+		$result = $this->authentication->begin_enrollment( get_current_user_id() );
+		$this->redirect( 'mfa', is_wp_error( $result ) ? 'setup-failed' : 'pending' );
 	}
 
 	public function mfa_activate() {
 		$this->guard( 'scwpg_mfa_activate' );
 		$code = isset( $_POST['totp_code'] ) ? preg_replace( '/[^0-9]/', '', wp_unslash( $_POST['totp_code'] ) ) : '';
 		$result = $this->authentication->activate_enrollment( get_current_user_id(), $code );
+		if ( ! is_wp_error( $result ) && ! empty( $result['recovery_codes'] ) ) {
+			set_transient( 'scwpg_mfa_recovery_' . get_current_user_id(), $result['recovery_codes'], HOUR_IN_SECONDS );
+		}
 		$this->redirect( 'mfa', is_wp_error( $result ) ? 'invalid-code' : 'enabled' );
 	}
 
@@ -204,6 +207,10 @@ class SCWPG_Security_Admin {
 		$current_user_id = get_current_user_id();
 		$mfa_active = (bool) $this->authentication->active_secret( $current_user_id );
 		$mfa_pending = $this->authentication->pending_secret( $current_user_id );
+		$mfa_recovery_codes = get_transient( 'scwpg_mfa_recovery_' . $current_user_id );
+		if ( false !== $mfa_recovery_codes ) {
+			delete_transient( 'scwpg_mfa_recovery_' . $current_user_id );
+		}
 		$events = get_option( 'scwpg_security_events', array() );
 		$events = is_array( $events ) ? array_slice( $events, 0, 20 ) : array();
 		?>
@@ -240,9 +247,11 @@ class SCWPG_Security_Admin {
 			<section class="scwpg-finding">
 				<h2><?php esc_html_e( 'Multi-factor authentication & CAPTCHA', 'sc-wp-guardian' ); ?></h2>
 				<p><?php esc_html_e( 'TOTP multi-factor authentication is available for the currently signed-in administrator account. Enroll with an authenticator app and keep your phone clock synchronized. MFA applies to the standard WordPress login form; application passwords and external authentication flows are not covered by this module.', 'sc-wp-guardian' ); ?></p>
+				<?php if ( is_array( $mfa_recovery_codes ) ) : ?><div class="notice notice-warning"><p><strong><?php esc_html_e( 'Save these one-time recovery codes now. They are shown only once.', 'sc-wp-guardian' ); ?></strong></p><ul><?php foreach ( $mfa_recovery_codes as $recovery_code ) : ?><li><code><?php echo esc_html( $recovery_code ); ?></code></li><?php endforeach; ?></ul></div><?php endif; ?>
+				<?php if ( isset( $_GET['mfa'] ) && 'setup-failed' === sanitize_key( wp_unslash( $_GET['mfa'] ) ) ) : ?><p><?php esc_html_e( 'MFA setup failed because secure encryption is unavailable.', 'sc-wp-guardian' ); ?></p><?php endif; ?>
 				<?php if ( $mfa_active ) : ?>
 					<p><strong><?php esc_html_e( 'TOTP MFA is enabled for your account.', 'sc-wp-guardian' ); ?></strong></p>
-					<?php $this->post_form( 'scwpg_mfa_disable', 'scwpg_mfa_disable' ); ?><label><?php esc_html_e( 'Current authenticator code', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label> <?php submit_button( __( 'Disable MFA', 'sc-wp-guardian' ), 'delete', 'submit', false ); ?></form>
+					<?php $this->post_form( 'scwpg_mfa_disable', 'scwpg_mfa_disable' ); ?><label><?php esc_html_e( 'Current authenticator code', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="text" maxlength="32" required></label> <?php submit_button( __( 'Disable MFA', 'sc-wp-guardian' ), 'delete', 'submit', false ); ?></form>
 				<?php elseif ( $mfa_pending ) : ?>
 					<p><?php esc_html_e( 'Add this secret manually to your TOTP authenticator app. It is displayed only while enrollment is pending.', 'sc-wp-guardian' ); ?></p><p><code><?php echo esc_html( $mfa_pending ); ?></code></p>
 					<?php $this->post_form( 'scwpg_mfa_activate', 'scwpg_mfa_activate' ); ?><label><?php esc_html_e( 'Enter the six-digit code from your authenticator app', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label> <?php submit_button( __( 'Verify and enable MFA', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
