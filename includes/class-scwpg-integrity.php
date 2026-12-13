@@ -19,6 +19,7 @@ class SCWPG_Integrity {
 			'themes'  => array( get_theme_root() ),
 		);
 		$map = array();
+		$this->walk_root_files( ABSPATH, $map );
 		foreach ( $roots as $type => $paths ) {
 			foreach ( $paths as $root ) {
 				$this->walk( $root, $type, $map );
@@ -44,6 +45,7 @@ class SCWPG_Integrity {
 			return new WP_Error( 'scwpg_no_baseline', __( 'Create an integrity baseline before scanning changes.', 'sc-wp-guardian' ) );
 		}
 		$current = array();
+		$this->walk_root_files( ABSPATH, $current );
 		$roots = array( ABSPATH . WPINC, ABSPATH . 'wp-admin', WP_PLUGIN_DIR, get_theme_root() );
 		foreach ( $roots as $root ) {
 			$this->walk( $root, 'file', $current );
@@ -71,6 +73,26 @@ class SCWPG_Integrity {
 			'changes' => array_slice( $changed, 0, 500 ),
 			'truncated' => count( $current ) >= self::MAX_FILES || count( $changed ) > 500,
 		);
+	}
+
+	private function walk_root_files( $root, &$map ) {
+		$items = @scandir( $root );
+		if ( ! is_array( $items ) ) {
+			return;
+		}
+		foreach ( $items as $item ) {
+			if ( '.' === $item || '..' === $item || in_array( $item, array( 'wp-admin', 'wp-includes', 'wp-content' ), true ) ) {
+				continue;
+			}
+			$path = trailingslashit( $root ) . $item;
+			if ( ! is_file( $path ) || is_link( $path ) || filesize( $path ) > self::MAX_FILE_BYTES ) {
+				continue;
+			}
+			$hash = @hash_file( 'sha256', $path );
+			if ( is_string( $hash ) ) {
+				$map[ wp_normalize_path( $path ) ] = $hash;
+			}
+		}
 	}
 
 	private function walk( $root, $type, &$map ) {
