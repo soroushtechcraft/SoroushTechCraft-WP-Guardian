@@ -18,7 +18,7 @@ WP Guardian provides:
 * Optional XML-RPC and public-registration restrictions.
 * SHA-256 file integrity baselines and daily scheduled change checks for root, core, plugins and themes.
 * Official WordPress core checksum verification.
-* Bounded heuristic malware scanning for executable files in core, plugins, themes, must-use plugins and uploads, plus selected post and non-secret option content.
+* Bounded heuristic malware scanning for executable files in core, third-party plugins, themes, must-use plugins and uploads, plus bounded post and non-secret option samples. WP Guardian's own plugin directory is excluded from heuristic scanning and is covered by file-integrity monitoring.
 * Administrator-approved quarantine and hash-verified restore (requires a directory outside web roots).
 * Local security event history.
 * Optional WPScan API vulnerability lookups (requires an API token).
