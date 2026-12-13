@@ -29,7 +29,7 @@ class SCWPG_Authentication {
 		$username = isset( $_POST['log'] ) ? sanitize_user( wp_unslash( $_POST['log'] ) ) : '';
 		$user = $username ? get_user_by( 'login', $username ) : false;
 		if ( $user && $this->active_secret( $user->ID ) ) {
-			echo '<p><label for="scwpg_totp_code">' . esc_html__( 'Authenticator code', 'sc-wp-guardian' ) . '</label><input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" name="scwpg_totp_code" id="scwpg_totp_code" class="input" value=""></p>';
+			echo '<p><label for="scwpg_totp_code">' . esc_html__( 'Authenticator code', 'sc-wp-guardian' ) . '</label><input type="text" inputmode="text" maxlength="32" autocomplete="one-time-code" name="scwpg_totp_code" id="scwpg_totp_code" class="input" value=""></p>';
 		}
 	}
 
