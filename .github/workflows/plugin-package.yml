@@ -43,6 +43,10 @@ jobs:
           cd dist
           zip -qr soroushtechcraft-wp-guardian-0.3.0-beta.1.zip soroushtechcraft-wp-guardian
           unzip -t soroushtechcraft-wp-guardian-0.3.0-beta.1.zip
+          unzip -Z1 soroushtechcraft-wp-guardian-0.3.0-beta.1.zip > package-files.txt
+          grep -qx 'soroushtechcraft-wp-guardian/wp-guardian.php' package-files.txt
+          grep -qx 'soroushtechcraft-wp-guardian/includes/class-scwpg-malware.php' package-files.txt
+          ! grep -Eq '(^|/)(\.github|tests|SECURITY-REVIEW\.md|SECURITY-TESTING\.md)(/|$)' package-files.txt
 
       - name: Upload installable ZIP
         uses: actions/upload-artifact@v4

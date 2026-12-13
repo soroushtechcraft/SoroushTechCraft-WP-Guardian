@@ -34,10 +34,7 @@ Malware matches are heuristic indicators, not proof of infection. Quarantine is 
 
 == Installation ==
 
-1. Upload the plugin ZIP through Plugins > Add New > Upload Plugin, or copy the plugin directory to /wp-content/plugins/.
-2. Activate SoroushTechCraft WP Guardian.
-3. Open WP Guardian and Protection & Monitoring in the administration menu.
-4. Configure monitor mode first; validate before enabling blocking or hardening.
+Do not install the GitHub automatic Source code archive. It is not the curated plugin package. Following a hosting malware alert on 2026-12-13, this beta is under additional review. Do not install it on a production website until the hosting scanner's exact signature is identified and the distribution package is validated. Use only an isolated test environment in the meantime.
 
 == Optional security integrations setup ==
 
