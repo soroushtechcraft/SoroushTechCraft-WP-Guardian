@@ -17,6 +17,7 @@ class SCWPG_Vulnerabilities {
 		if ( ! defined( 'SCWPG_WPSCAN_API_TOKEN' ) || ! SCWPG_WPSCAN_API_TOKEN ) {
 			return new WP_Error( 'scwpg_vulndb_unconfigured', __( 'Vulnerability intelligence is not configured. Define SCWPG_WPSCAN_API_TOKEN in wp-config.php to enable WPScan API lookups.', 'sc-wp-guardian' ) );
 		}
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		$results = array();
 		$plugins = get_plugins();
 		foreach ( $plugins as $file => $plugin ) {
