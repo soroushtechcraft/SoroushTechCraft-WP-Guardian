@@ -1,73 +1,68 @@
 # SoroushTechCraft WP Guardian
 
-**WordPress Security & Hardening Suite**  
+**WordPress Security Monitoring & Hardening Suite**  
 *Secure your WordPress. Stay in control.*
 
-A modular, consent-first security assistant for WordPress. It is designed to inspect important security signals, explain findings with evidence, and later support carefully approved, reversible remediation.
+WP Guardian combines transparent security checks, request inspection, login throttling, file integrity baselines, optional vulnerability intelligence and explicitly approved runtime hardening.
 
-> **Security promise:** No plugin can guarantee that a website has no exploitable path. WP Guardian aims to reduce risk through transparent checks, conservative defaults, secure engineering and verifiable testing.
+## Current development version: 0.2.0
 
-## Current release: 0.1.0
+### Implemented modules
+- Core, plugin, theme and WordPress configuration health checks.
+- Request firewall with monitor and blocking modes using conservative heuristic signatures.
+- Failed-login throttling (8 failures per 15-minute window per direct remote IP).
+- Optional XML-RPC and public-registration restrictions.
+- SHA-256 baseline and change detection for WordPress core, plugins and themes.
+- Optional WPScan API lookups for installed component versions.
+- Explicitly approved runtime hardening with a saved settings snapshot and rollback.
+- Administrator dashboard for protection and monitoring.
+- Disposable WordPress + MariaDB integration smoke-test workflow.
 
-The first installable foundation provides read-only checks for:
+## Important setup
 
-- WordPress core update status.
-- Plugin and theme update status.
-- Debug configuration and visible error output.
-- Built-in theme/plugin file editor availability.
-- Administrator account count for access review.
-- A basic uploads-directory configuration hint.
+To enable vulnerability intelligence, define the WPScan API token in `wp-config.php`:
 
-Each finding has a severity, explanation and recommendation. The scanner does not modify site files or settings.
+```php
+define( 'SCWPG_WPSCAN_API_TOKEN', 'your-token-from-wpscan' );
+```
 
-## Install
+Never commit a real token. The provider may impose quotas and its coverage is not exhaustive.
 
-1. Download the ZIP from the repository Releases page (release packages will be published after validation).
-2. In WordPress, open **Plugins → Add New → Upload Plugin**.
-3. Upload the ZIP, install and activate.
-4. Open **WP Guardian** in the administration menu and run a scan.
+## Installation
 
-For development, place this repository's plugin directory in `wp-content/plugins/soroushtechcraft-wp-guardian/`.
+1. Download a validated ZIP from GitHub Releases when a release is published.
+2. Upload it through **Plugins → Add New → Upload Plugin**.
+3. Activate the plugin.
+4. Open **WP Guardian → Protection & Monitoring**.
+5. Start in firewall monitor mode. Create an integrity baseline only after verifying the installation is clean.
 
-## Roadmap
+## Security and operational limitations
 
-- [x] Installable plugin foundation and branded admin dashboard.
-- [x] Read-only initial security checks.
-- [ ] File integrity monitoring and baseline management.
-- [ ] Vulnerability intelligence with source attribution and freshness metadata.
-- [ ] Login protection, rate limiting and event audit trail.
-- [ ] Guided hardening recommendations.
-- [ ] Explicitly approved remediation with preflight checks, backups and rollback.
-- [ ] Automated tests, compatibility matrix and WordPress.org release preparation.
+This project is not yet a feature-equivalent replacement for Wordfence or Solid Security (formerly iThemes Security). Firewall rules are heuristic and can produce false positives and false negatives. Blocking mode can disrupt legitimate requests. Login throttling by IP can affect users behind shared NAT. Integrity checks compare against a local baseline, do not establish that the baseline is clean, exclude uploads/cache, and have bounded file limits. WPScan intelligence requires an API token and depends on third-party coverage and availability.
+
+No independent third-party security audit has been completed. Automated CI and disposable WordPress integration tests do not constitute an independent penetration test. Validate on staging and retain verified backups.
 
 ## Languages
 
 ### English
-WP Guardian helps administrators understand WordPress security posture through transparent, read-only checks. Findings are evidence-based and include actionable recommendations. Automatic changes are intentionally not part of the initial release.
+WP Guardian is a modular security monitoring and hardening assistant for WordPress. It offers request inspection, login throttling, file integrity comparison, optional vulnerability intelligence and administrator-approved runtime controls.
 
 ### فارسی
-SoroushTechCraft WP Guardian افزونه‌ای برای ارزیابی وضعیت امنیتی وردپرس است. نسخهٔ آغازین، تنظیمات و نشانه‌های مهم امنیتی را به‌صورت فقط‌خواندنی بررسی می‌کند و برای هر یافته، سطح ریسک، شواهد و پیشنهاد عملی ارائه می‌دهد. در این نسخه هیچ تغییری بدون اطلاع مدیر روی سایت اعمال نمی‌شود.
+WP Guardian مجموعه‌ای ماژولار برای پایش و تقویت امنیت وردپرس است. امکانات پیاده‌سازی‌شده شامل بررسی وضعیت امنیتی، فایروال مبتنی بر قواعد تشخیصی، محدودسازی تلاش ورود ناموفق، پایش تغییرات فایل با هش SHA-256، اتصال اختیاری به پایگاه آسیب‌پذیری WPScan و اعمال کنترل‌های سخت‌سازی با تأیید مدیر و امکان بازگردانی تنظیمات است.
+
+این نسخه هنوز از نظر پوشش امکانات هم‌سطح Wordfence یا Solid Security نیست. قواعد فایروال ممکن است خطای مثبت یا منفی داشته باشند؛ پایش فایل به baseline محلی وابسته است و اتصال WPScan به توکن و پوشش سرویس وابسته است. ممیزی مستقل شخص ثالث هنوز انجام نشده است. پیش از استفاده عملیاتی، همه قابلیت‌ها باید در محیط staging آزمایش شوند.
 
 ### Русский
-SoroushTechCraft WP Guardian — помощник для оценки безопасности WordPress. Первая версия выполняет проверки только для чтения, показывает уровень риска, фактические признаки и рекомендации. Автоматическое изменение файлов и настроек в начальной версии не выполняется.
+WP Guardian — модульный инструмент мониторинга и усиления безопасности WordPress. Реализованы проверка запросов, ограничение неудачных попыток входа, контроль целостности файлов на основе SHA-256, необязательная интеграция с WPScan и управляемые администратором обратимые настройки.
+
+Текущая версия пока не эквивалентна Wordfence или Solid Security по полноте функций. Правила межсетевого экрана могут давать ложные срабатывания; контроль файлов зависит от локальной базовой копии; для WPScan необходим API-токен. Независимый аудит сторонней организацией ещё не проводился. Перед эксплуатацией требуется тестирование в staging-среде.
 
 ## About SoroushTechCraft
 
-Created by **SoroushTechCraft**.
-
-- GitHub organization/profile: https://github.com/soroushtechcraft
-- Project repository: https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian
-- LinkedIn: official profile URL will be added before the public release.
-
-## Development principles
-
-- Least privilege and capability checks.
-- Nonce-protected administrative actions.
-- Escape output and sanitize request data.
-- Read-only by default; explicit consent for future remediation.
-- No unsupported claims of complete protection.
-- GPL-2.0-or-later licensing.
+- GitHub: https://github.com/soroushtechcraft
+- Project: https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian
+- LinkedIn: https://www.linkedin.com/in/soroushsoleimani/
 
 ## License
 
-GPL-2.0-or-later. See [LICENSE](LICENSE).
+GPL-2.0-or-later.
