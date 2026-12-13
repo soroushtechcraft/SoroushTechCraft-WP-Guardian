@@ -44,6 +44,20 @@ This project is not yet a feature-equivalent replacement for Wordfence or Solid 
 
 No independent third-party security audit has been completed. Automated CI and disposable WordPress integration tests do not constitute an independent penetration test. Validate on staging and retain verified backups.
 
+## Remaining parity work (not implemented in 0.2.0)
+
+The following capabilities are required before claiming broad feature parity with mature security suites:
+
+- Signature- and heuristic-based malware scanning across core, plugins, themes, uploads and database content, with false-positive review and safe quarantine/restore.
+- Maintained managed WAF rules, IP reputation, allow/deny lists, trusted-proxy configuration, rate controls by account and endpoint, and carefully tested virtual patching.
+- Multi-factor authentication, CAPTCHA/challenge flows, password policy, session controls and recovery-safe account protection.
+- Exact affected-version matching for vulnerability advisories, CVE/CVSS metadata, provider freshness and update-feed automation.
+- Scheduled full malware scans, notification delivery, downloadable reports, multisite support and broader server/PHP/WordPress compatibility coverage.
+- A hardened remediation engine with per-action previews, verified backups, rollback tests and audit history.
+- Independent third-party penetration testing and remediation of all accepted findings.
+
+These are release gates, not claims about existing functionality.
+
 ## Languages
 
 ### English
