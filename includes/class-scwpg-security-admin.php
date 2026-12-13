@@ -117,7 +117,7 @@ class SCWPG_Security_Admin {
 
 	public function mfa_activate() {
 		$this->guard( 'scwpg_mfa_activate' );
-		$code = isset( $_POST['totp_code'] ) ? strtoupper( preg_replace( '/[^A-Z0-9]/', '', wp_unslash( $_POST['totp_code'] ) ) ) : '';
+		$code = isset( $_POST['totp_code'] ) ? strtoupper( preg_replace( '/[^A-Z0-9]/i', '', wp_unslash( $_POST['totp_code'] ) ) ) : '';
 		$result = $this->authentication->activate_enrollment( get_current_user_id(), $code );
 		if ( ! is_wp_error( $result ) && ! empty( $result['recovery_codes'] ) ) {
 			set_transient( 'scwpg_mfa_recovery_' . get_current_user_id(), $result['recovery_codes'], HOUR_IN_SECONDS );
