@@ -3,7 +3,7 @@ Contributors: soroushtechcraft
 Tags: security, firewall, scanner, hardening, file-integrity
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0-beta.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,7 +62,12 @@ LinkedIn: https://www.linkedin.com/in/soroushsoleimani/
 
 == Changelog ==
 
-= 0.2.0 =
+= 0.3.0-beta.1 =
+* Added heuristic malware scanning for executable files and bounded database content.
+* Added administrator-approved file quarantine and hash-verified restore.
+* Added TOTP MFA, one-time recovery codes and optional Cloudflare Turnstile login verification.
+* Expanded local WAF request inspection, IP controls, trusted proxies and rate limiting.
+* Added version-aware WPScan advisory applicability and additional integration tests.
 * Added modular request firewall and failed-login throttling.
 * Added SHA-256 integrity baseline and comparison.
 * Added optional WPScan API vulnerability intelligence.
