@@ -63,7 +63,7 @@ if ( ! $malware_detected ) {
 	fwrite( STDERR, "Malware heuristic did not detect the controlled test fixture.\\n" );
 	exit( 1 );
 }
-$post_id = wp_insert_post( array( 'post_title' => 'WP Guardian malware fixture', 'post_content' => '<?php eval(base64_decode(\'YQ==\'));', 'post_status' => 'draft' ) );
+$post_id = wp_insert_post( array( 'post_title' => 'WP Guardian malware fixture', 'post_content' => 'eval(base64_decode(\'YQ==\'));', 'post_status' => 'draft' ) );
 $stored_post = $wpdb->get_var( $wpdb->prepare( 'SELECT post_content FROM ' . $wpdb->posts . ' WHERE ID = %d', $post_id ) );
 $direct_match = $wpdb->get_var( $wpdb->prepare( 'SELECT ID FROM ' . $wpdb->posts . ' WHERE ID = %d AND post_content LIKE %s', $post_id, '%eval%' ) );
 $db_scan = $malware->scan();
