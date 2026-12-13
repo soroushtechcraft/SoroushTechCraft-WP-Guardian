@@ -10,7 +10,7 @@ WP Guardian combines transparent security checks, request inspection, login thro
 ### Implemented modules
 - Core, plugin, theme and WordPress configuration health checks.
 - Layered request firewall with monitor/block modes, bounded GET/POST payload inspection, exact IP allow/deny lists, trusted proxy parsing and optional per-path rate limiting.
-- Failed-login throttling (8 failures per 15-minute window per direct remote IP).
+- Failed-login throttling (8 failures per 15-minute window per trusted-proxy-aware client IP).
 - Optional XML-RPC and public-registration restrictions.
 - SHA-256 baseline and daily scheduled change detection for WordPress root files, core, plugins and themes.
 - Official WordPress core checksum comparison.
@@ -21,10 +21,6 @@ WP Guardian combines transparent security checks, request inspection, login thro
 - Optional Cloudflare Turnstile CAPTCHA integration with server-side verification.
 - Bounded heuristic malware scanning across WordPress core, plugins, themes, must-use plugins, uploads, posts and non-secret options, with explicit false-positive caveats.
 - Hash-verified file quarantine/restore that fails closed unless an external non-web-root directory is configured.
-- TOTP MFA with encrypted secrets and one-time recovery codes for standard WordPress logins.
-- Optional Cloudflare Turnstile CAPTCHA with server-side verification.
-- Local WAF controls for request inspection, exact IP allow/deny lists, trusted proxies and per-path throttling.
-- Explicit administrator-approved quarantine and hash-verified restore, fail-closed unless an external non-web-root quarantine directory is configured.
 - Administrator dashboard for protection and monitoring.
 - Disposable WordPress + MariaDB integration smoke-test workflow.
 
