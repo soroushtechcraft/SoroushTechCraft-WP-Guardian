@@ -28,12 +28,16 @@ require_once SCWPG_PATH . 'includes/class-scwpg-vulnerabilities.php';
 require_once SCWPG_PATH . 'includes/class-scwpg-remediation.php';
 require_once SCWPG_PATH . 'includes/class-scwpg-security-admin.php';
 require_once SCWPG_PATH . 'includes/class-scwpg-malware.php';
+require_once SCWPG_PATH . 'includes/class-scwpg-authentication.php';
 
 /** Bootstrap the plugin services. */
 function scwpg_bootstrap() {
 	$scanner = new SCWPG_Scanner();
 	$admin = new SCWPG_Admin( $scanner );
 	$admin->register();
+
+	$authentication = new SCWPG_Authentication();
+	$authentication->register();
 
 	$firewall = new SCWPG_Firewall();
 	$firewall->register();
