@@ -90,6 +90,14 @@ class SCWPG_Firewall {
 				$parts[] = substr( (string) wp_unslash( $_SERVER[ $key ] ), 0, 4096 );
 			}
 		}
+		$content_type = isset( $_SERVER['CONTENT_TYPE'] ) ? strtolower( (string) wp_unslash( $_SERVER['CONTENT_TYPE'] ) ) : '';
+		$content_length = isset( $_SERVER['CONTENT_LENGTH'] ) ? absint( $_SERVER['CONTENT_LENGTH'] ) : 0;
+		if ( 0 === strpos( $content_type, 'application/json' ) && $content_length > 0 && $content_length <= 16384 ) {
+			$json_body = file_get_contents( 'php://input', false, null, 0, 16384 );
+			if ( is_string( $json_body ) ) {
+				$parts[] = $json_body;
+			}
+		}
 		$count = 0;
 		foreach ( array( $_GET, $_POST ) as $source ) {
 			if ( ! is_array( $source ) ) {
