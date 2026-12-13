@@ -5,7 +5,7 @@
 
 WP Guardian combines transparent security checks, request inspection, login throttling, file integrity baselines, optional vulnerability intelligence and explicitly approved runtime hardening.
 
-## Current development version: 0.2.0
+## Current development version: 0.3.0-beta.1
 
 ### Implemented modules
 - Core, plugin, theme and WordPress configuration health checks.
@@ -51,7 +51,7 @@ This project is not yet a feature-equivalent replacement for Wordfence or Solid 
 
 Malware heuristics are not proof of infection and can produce false positives or miss unknown malware. Quarantine is disabled by default and requires an externally configured directory outside both WordPress and the web document root. MFA does not cover application passwords or external authentication flows. Recovery codes are displayed once after enrollment and should be stored offline. CAPTCHA requires site/secret keys and a working Cloudflare verification endpoint. No independent third-party security audit has been completed. Automated CI and disposable WordPress integration tests do not constitute an independent penetration test. Validate on staging and retain verified backups.
 
-## Remaining parity work (not implemented in 0.2.0)
+## Remaining parity work (not implemented in 0.3.0-beta.1)
 
 The following capabilities are required before claiming broad feature parity with mature security suites:
 
