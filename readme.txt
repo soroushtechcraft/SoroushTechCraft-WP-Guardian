@@ -18,6 +18,8 @@ WP Guardian provides:
 * Optional XML-RPC and public-registration restrictions.
 * SHA-256 file integrity baselines and daily scheduled change checks for root, core, plugins and themes.
 * Official WordPress core checksum verification.
+* Bounded heuristic malware scanning for executable files in core, plugins, themes and uploads.
+* Administrator-approved quarantine and hash-verified restore (requires a directory outside web roots).
 * Local security event history.
 * Optional WPScan API vulnerability lookups (requires an API token).
 * Explicitly approved, reversible runtime hardening controls with a settings snapshot rollback.
@@ -26,7 +28,7 @@ WP Guardian provides:
 
 This release is an evolving security suite, not a feature-equivalent replacement for Wordfence or Solid Security (formerly iThemes Security). Firewall signatures are heuristic and can miss attacks or create false positives. Blocking mode can disrupt legitimate traffic. File integrity results are relative to a baseline that must be created from a known-clean installation; they do not prove that the baseline is trustworthy. Uploads and cache directories are excluded, and file scans are bounded. Vulnerability intelligence depends on the WPScan API, a configured token, provider coverage and quotas.
 
-No independent third-party security audit has been completed. GitHub CI and disposable WordPress integration tests are not a substitute for an independent penetration test. Validate all controls on staging and keep a verified backup.
+Malware matches are heuristic indicators, not proof of infection. Quarantine is disabled unless a safe external directory is configured. No independent third-party security audit has been completed. GitHub CI and disposable WordPress integration tests are not a substitute for an independent penetration test. Validate all controls on staging and keep a verified backup.
 
 == Installation ==
 
