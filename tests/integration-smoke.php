@@ -114,6 +114,63 @@ if ( ! SCWPG_Authentication::verify_totp( 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '2
 	exit( 1 );
 }
 
+$mfa_user_id = wp_insert_user( array( 'user_login' => 'scwpg-mfa-fixture', 'user_pass' => wp_generate_password( 24 ), 'user_email' => 'mfa-fixture@example.test' ) );
+$authentication = new SCWPG_Authentication();
+$pending_secret = $authentication->begin_enrollment( $mfa_user_id );
+if ( is_wp_error( $pending_secret ) || $authentication->pending_secret( $mfa_user_id ) !== $pending_secret ) {
+	fwrite( STDERR, "MFA secret encryption/enrollment test failed.\\n" );
+	exit( 1 );
+}
+$decode = array( 'A' => 0, 'B' => 1, 'C' => 2, 'D' => 3, 'E' => 4, 'F' => 5, 'G' => 6, 'H' => 7, 'I' => 8, 'J' => 9, 'K' => 10, 'L' => 11, 'M' => 12, 'N' => 13, 'O' => 14, 'P' => 15, 'Q' => 16, 'R' => 17, 'S' => 18, 'T' => 19, 'U' => 20, 'V' => 21, 'W' => 22, 'X' => 23, 'Y' => 24, 'Z' => 25, '2' => 26, '3' => 27, '4' => 28, '5' => 29, '6' => 30, '7' => 31 );
+$bits = '';
+foreach ( str_split( $pending_secret ) as $char ) {
+	$bits .= str_pad( decbin( $decode[ $char ] ), 5, '0', STR_PAD_LEFT );
+}
+$binary_key = '';
+foreach ( str_split( $bits, 8 ) as $chunk ) {
+	if ( 8 === strlen( $chunk ) ) {
+		$binary_key .= chr( bindec( $chunk ) );
+	}
+}
+$counter = (int) floor( time() / 30 );
+$counter_bytes = pack( 'N*', 0 ) . pack( 'N*', $counter );
+$totp_hash = hash_hmac( 'sha1', $counter_bytes, $binary_key, true );
+$offset = ord( substr( $totp_hash, -1 ) ) & 0x0F;
+$totp_number = ( ( ord( $totp_hash[ $offset ] ) & 0x7F ) << 24 ) | ( ( ord( $totp_hash[ $offset + 1 ] ) & 0xFF ) << 16 ) | ( ( ord( $totp_hash[ $offset + 2 ] ) & 0xFF ) << 8 ) | ( ord( $totp_hash[ $offset + 3 ] ) & 0xFF );
+$enrollment_code = str_pad( (string) ( $totp_number % 1000000 ), 6, '0', STR_PAD_LEFT );
+$enrollment = $authentication->activate_enrollment( $mfa_user_id, $enrollment_code );
+if ( is_wp_error( $enrollment ) || empty( $enrollment['recovery_codes'] ) || 10 !== count( $enrollment['recovery_codes'] ) ) {
+	fwrite( STDERR, "MFA activation or recovery-code generation failed.\\n" );
+	exit( 1 );
+}
+if ( is_wp_error( $authentication->disable_mfa( $mfa_user_id, $enrollment['recovery_codes'][0] ) ) || $authentication->active_secret( $mfa_user_id ) ) {
+	fwrite( STDERR, "One-time MFA recovery-code disable test failed.\\n" );
+	exit( 1 );
+}
+wp_delete_user( $mfa_user_id );
+
+define( 'WP_LOGIN', true );
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_POST['cf-turnstile-response'] = 'test-token';
+$mock_turnstile_success = true;
+$mock_turnstile = function ( $preempt, $args, $url ) use ( &$mock_turnstile_success ) {
+	if ( false !== strpos( $url, 'challenges.cloudflare.com/turnstile/v0/siteverify' ) ) {
+		return array( 'headers' => array(), 'body' => wp_json_encode( array( 'success' => $mock_turnstile_success ) ), 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
+	}
+	return $preempt;
+};
+add_filter( 'pre_http_request', $mock_turnstile, 10, 3 );
+if ( is_wp_error( $authentication->verify_turnstile_before_auth( null, 'test-user', 'password' ) ) ) {
+	fwrite( STDERR, "Turnstile valid-response test failed.\\n" );
+	exit( 1 );
+}
+$mock_turnstile_success = false;
+if ( ! is_wp_error( $authentication->verify_turnstile_before_auth( null, 'test-user', 'password' ) ) ) {
+	fwrite( STDERR, "Turnstile fail-closed test failed.\\n" );
+	exit( 1 );
+}
+remove_filter( 'pre_http_request', $mock_turnstile, 10 );
+
 $firewall = new SCWPG_Firewall();
 $firewall->register();
 $remediation = new SCWPG_Remediation();
