@@ -77,6 +77,24 @@ if ( ! $db_detected ) {
 	fwrite( STDERR, "Malware heuristic did not inspect the controlled database fixture.\\n" );
 	exit( 1 );
 }
+$quarantine_dir = WP_PLUGIN_DIR . '/scwpg-quarantine-fixture';
+wp_mkdir_p( $quarantine_dir );
+$quarantine_file = $quarantine_dir . '/suspicious.php';
+file_put_contents( $quarantine_file, '<?php echo \'quarantine fixture\';' );
+$_SERVER['DOCUMENT_ROOT'] = ABSPATH;
+$quarantine_hash = hash_file( 'sha256', $quarantine_file );
+$quarantine_result = $malware->quarantine( $quarantine_file, $quarantine_hash );
+if ( is_wp_error( $quarantine_result ) || file_exists( $quarantine_file ) ) {
+	fwrite( STDERR, "Quarantine did not safely move the test file.\\n" );
+	exit( 1 );
+}
+$restore_result = $malware->restore( $quarantine_result['id'] );
+if ( is_wp_error( $restore_result ) || ! is_file( $quarantine_file ) || ! hash_equals( $quarantine_hash, hash_file( 'sha256', $quarantine_file ) ) ) {
+	fwrite( STDERR, "Quarantine restore or hash verification failed.\\n" );
+	exit( 1 );
+}
+unlink( $quarantine_file );
+rmdir( $quarantine_dir );
 $quarantine_result = $malware->quarantine( WP_PLUGIN_DIR . '/missing.php', str_repeat( '0', 64 ) );
 if ( ! is_wp_error( $quarantine_result ) ) {
 	fwrite( STDERR, "Quarantine accepted an invalid target.\\n" );
