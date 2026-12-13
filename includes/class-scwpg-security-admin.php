@@ -34,7 +34,7 @@ class SCWPG_Security_Admin {
 
 	private function guard( $action ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Insufficient permissions.', 'sc-wp-guardian' ), 403 );
+			wp_die( esc_html__( 'Insufficient permissions.', 'sc-wp-guardian' ), '', array( 'response' => 403 ) );
 		}
 		check_admin_referer( $action );
 	}
