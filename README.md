@@ -17,6 +17,8 @@ WP Guardian combines transparent security checks, request inspection, login thro
 - Local security event history (bounded retention).
 - Optional WPScan API lookups for installed component versions.
 - Explicitly approved runtime hardening with a saved settings snapshot and rollback.
+- TOTP multi-factor authentication for standard WordPress password logins, with encrypted secrets at rest.
+- Optional Cloudflare Turnstile CAPTCHA integration with server-side verification.
 - Bounded heuristic malware scanning across WordPress core, plugins, themes and uploads.
 - Explicit administrator-approved quarantine and hash-verified restore, fail-closed unless an external non-web-root quarantine directory is configured.
 - Administrator dashboard for protection and monitoring.
@@ -44,7 +46,7 @@ Never commit a real token. The provider may impose quotas and its coverage is no
 
 This project is not yet a feature-equivalent replacement for Wordfence or Solid Security (formerly iThemes Security). Firewall rules are heuristic and can produce false positives and false negatives. Blocking mode can disrupt legitimate requests. Login throttling by IP can affect users behind shared NAT. Integrity checks compare against a local baseline, do not establish that the baseline is clean, exclude uploads/cache, and have bounded file limits. WPScan intelligence requires an API token and depends on third-party coverage and availability.
 
-Malware heuristics are not proof of infection and can produce false positives or miss unknown malware. Quarantine is disabled by default and requires an externally configured directory outside both WordPress and the web document root. No independent third-party security audit has been completed. Automated CI and disposable WordPress integration tests do not constitute an independent penetration test. Validate on staging and retain verified backups.
+Malware heuristics are not proof of infection and can produce false positives or miss unknown malware. Quarantine is disabled by default and requires an externally configured directory outside both WordPress and the web document root. MFA does not cover application passwords or external authentication flows. CAPTCHA requires site/secret keys and a working Cloudflare verification endpoint. No independent third-party security audit has been completed. Automated CI and disposable WordPress integration tests do not constitute an independent penetration test. Validate on staging and retain verified backups.
 
 ## Remaining parity work (not implemented in 0.2.0)
 
