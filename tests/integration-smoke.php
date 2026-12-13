@@ -63,6 +63,20 @@ if ( ! $malware_detected ) {
 	fwrite( STDERR, "Malware heuristic did not detect the controlled test fixture.\\n" );
 	exit( 1 );
 }
+$post_id = wp_insert_post( array( 'post_title' => 'WP Guardian malware fixture', 'post_content' => '<?php eval(base64_decode(\'YQ==\'));', 'post_status' => 'draft' ) );
+$db_scan = $malware->scan();
+$db_detected = false;
+foreach ( $db_scan['findings'] as $finding ) {
+	if ( 'database' === $finding['component'] && 'wp_posts #' . $post_id . ' (post)' === $finding['relative_path'] ) {
+		$db_detected = true;
+		break;
+	}
+}
+wp_delete_post( $post_id, true );
+if ( ! $db_detected ) {
+	fwrite( STDERR, "Malware heuristic did not inspect the controlled database fixture.\\n" );
+	exit( 1 );
+}
 $quarantine_result = $malware->quarantine( WP_PLUGIN_DIR . '/missing.php', str_repeat( '0', 64 ) );
 if ( ! is_wp_error( $quarantine_result ) ) {
 	fwrite( STDERR, "Quarantine accepted an invalid target.\\n" );
