@@ -18,6 +18,7 @@ class SCWPG_Authentication {
 
 	public function register() {
 		add_action( 'login_form', array( $this, 'render_login_fields' ) );
+		add_filter( 'authenticate', array( $this, 'verify_turnstile_before_auth' ), 5, 3 );
 		add_filter( 'wp_authenticate_user', array( $this, 'verify_login_challenges' ), 99, 2 );
 	}
 
@@ -33,6 +34,27 @@ class SCWPG_Authentication {
 		}
 	}
 
+	public function verify_turnstile_before_auth( $user, $username, $password ) {
+		if ( is_wp_error( $user ) || ! defined( 'WP_LOGIN' ) || ! WP_LOGIN || 'POST' !== strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) ) {
+			return $user;
+		}
+		if ( ! defined( 'SCWPG_TURNSTILE_SITE_KEY' ) || ! SCWPG_TURNSTILE_SITE_KEY || ! defined( 'SCWPG_TURNSTILE_SECRET_KEY' ) || ! SCWPG_TURNSTILE_SECRET_KEY ) {
+			return $user;
+		}
+		$key = 'scwpg_turnstile_' . hash( 'sha256', $this->client_ip() );
+		$failures = (int) get_transient( $key );
+		if ( $failures >= self::MAX_FAILURES ) {
+			return new WP_Error( 'scwpg_turnstile_rate_limited', __( 'Human-verification attempts are temporarily locked. Try again later.', 'sc-wp-guardian' ) );
+		}
+		$token = isset( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '';
+		if ( ! $this->verify_turnstile( $token ) ) {
+			set_transient( $key, $failures + 1, self::RATE_WINDOW );
+			return new WP_Error( 'scwpg_turnstile_failed', __( 'Human verification failed. Please try again.', 'sc-wp-guardian' ) );
+		}
+		delete_transient( $key );
+		return $user;
+	}
+
 	public function verify_login_challenges( $user, $password ) {
 		if ( is_wp_error( $user ) || ! ( $user instanceof WP_User ) || ! defined( 'WP_LOGIN' ) || ! WP_LOGIN || 'POST' !== strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) ) {
 			return $user;
@@ -41,13 +63,6 @@ class SCWPG_Authentication {
 		$failures = (int) get_transient( $rate_key );
 		if ( $failures >= self::MAX_FAILURES ) {
 			return new WP_Error( 'scwpg_auth_rate_limited', __( 'Additional authentication challenges are temporarily locked. Try again later.', 'sc-wp-guardian' ) );
-		}
-		if ( defined( 'SCWPG_TURNSTILE_SITE_KEY' ) && SCWPG_TURNSTILE_SITE_KEY && defined( 'SCWPG_TURNSTILE_SECRET_KEY' ) && SCWPG_TURNSTILE_SECRET_KEY ) {
-			$token = isset( $_POST['cf-turnstile-response'] ) ? sanitize_text_field( wp_unslash( $_POST['cf-turnstile-response'] ) ) : '';
-			if ( ! $this->verify_turnstile( $token ) ) {
-				set_transient( $rate_key, $failures + 1, self::RATE_WINDOW );
-				return new WP_Error( 'scwpg_turnstile_failed', __( 'Human verification failed. Please try again.', 'sc-wp-guardian' ) );
-			}
 		}
 		$secret = $this->active_secret( $user->ID );
 		if ( is_wp_error( $secret ) ) {
