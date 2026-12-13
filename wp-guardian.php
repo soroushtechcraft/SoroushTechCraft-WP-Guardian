@@ -27,6 +27,7 @@ require_once SCWPG_PATH . 'includes/class-scwpg-firewall.php';
 require_once SCWPG_PATH . 'includes/class-scwpg-vulnerabilities.php';
 require_once SCWPG_PATH . 'includes/class-scwpg-remediation.php';
 require_once SCWPG_PATH . 'includes/class-scwpg-security-admin.php';
+require_once SCWPG_PATH . 'includes/class-scwpg-malware.php';
 
 /** Bootstrap the plugin services. */
 function scwpg_bootstrap() {
