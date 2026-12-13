@@ -39,6 +39,12 @@ Malware matches are heuristic indicators, not proof of infection. Quarantine is 
 3. Open WP Guardian and Protection & Monitoring in the administration menu.
 4. Configure monitor mode first; validate before enabling blocking or hardening.
 
+== Optional security integrations setup ==
+
+WPScan: define SCWPG_WPSCAN_API_TOKEN in wp-config.php.
+Cloudflare Turnstile: define SCWPG_TURNSTILE_SITE_KEY and SCWPG_TURNSTILE_SECRET_KEY in wp-config.php.
+Quarantine: define SCWPG_QUARANTINE_DIR as an absolute writable directory outside both ABSPATH and the web document root. The directory must not be group/world writable. The plugin refuses quarantine if it cannot verify these conditions.
+
 == Vulnerability intelligence setup ==
 
 Define SCWPG_WPSCAN_API_TOKEN in wp-config.php using an API token obtained from WPScan. Do not paste API credentials into public issue reports or screenshots.
