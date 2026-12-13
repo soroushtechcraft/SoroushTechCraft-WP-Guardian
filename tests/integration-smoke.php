@@ -44,6 +44,31 @@ if ( ! $detected ) {
 	exit( 1 );
 }
 
+$test_plugin_dir = WP_PLUGIN_DIR . '/scwpg-malware-fixture';
+wp_mkdir_p( $test_plugin_dir );
+$test_malware_file = $test_plugin_dir . '/fixture.php';
+file_put_contents( $test_malware_file, '<?php eval(base64_decode(\'ZXZpbA==\'));' );
+$malware = new SCWPG_Malware();
+$malware_result = $malware->scan();
+$malware_detected = false;
+foreach ( $malware_result['findings'] as $finding ) {
+	if ( $test_malware_file === $finding['path'] && in_array( 'obfuscated-base64-execution', $finding['signals'], true ) ) {
+		$malware_detected = true;
+		break;
+	}
+}
+unlink( $test_malware_file );
+rmdir( $test_plugin_dir );
+if ( ! $malware_detected ) {
+	fwrite( STDERR, "Malware heuristic did not detect the controlled test fixture.\\n" );
+	exit( 1 );
+}
+$quarantine_result = $malware->quarantine( WP_PLUGIN_DIR . '/missing.php', str_repeat( '0', 64 ) );
+if ( ! is_wp_error( $quarantine_result ) ) {
+	fwrite( STDERR, "Quarantine accepted an invalid target.\\n" );
+	exit( 1 );
+}
+
 $firewall = new SCWPG_Firewall();
 $firewall->register();
 $remediation = new SCWPG_Remediation();
