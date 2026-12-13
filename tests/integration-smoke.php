@@ -69,6 +69,11 @@ if ( ! is_wp_error( $quarantine_result ) ) {
 	exit( 1 );
 }
 
+if ( ! SCWPG_Authentication::verify_totp( 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '287082', 59 ) || SCWPG_Authentication::verify_totp( 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '000000', 59 ) ) {
+	fwrite( STDERR, "TOTP RFC 6238 verification test failed.\\n" );
+	exit( 1 );
+}
+
 $firewall = new SCWPG_Firewall();
 $firewall->register();
 $remediation = new SCWPG_Remediation();
