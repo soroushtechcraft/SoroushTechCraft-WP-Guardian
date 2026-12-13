@@ -93,12 +93,27 @@ class SCWPG_Vulnerabilities {
 			return 'unknown';
 		}
 		$introduced = isset( $advisory['introduced_in'] ) ? ltrim( (string) $advisory['introduced_in'], 'vV' ) : '';
+		if ( '' === $introduced && isset( $advisory['vulnerable_at'] ) ) {
+			$introduced = ltrim( (string) $advisory['vulnerable_at'], 'vV' );
+		}
 		$fixed = isset( $advisory['fixed_in'] ) ? ltrim( (string) $advisory['fixed_in'], 'vV' ) : '';
+		if ( '' !== $introduced && ! preg_match( '/^[0-9][0-9A-Za-z.+_-]*$/', $introduced ) ) {
+			return 'unknown';
+		}
+		if ( '' !== $fixed && ! preg_match( '/^[0-9][0-9A-Za-z.+_-]*$/', $fixed ) ) {
+			return 'unknown';
+		}
 		if ( '' !== $introduced && version_compare( $installed, $introduced, '<' ) ) {
 			return 'not_affected';
 		}
-		if ( '' !== $fixed && preg_match( '/^[0-9][0-9A-Za-z.+_-]*$/', $fixed ) ) {
+		if ( '' !== $introduced && '' !== $fixed ) {
+			if ( version_compare( $introduced, $fixed, '>=' ) ) {
+				return 'unknown';
+			}
 			return version_compare( $installed, $fixed, '<' ) ? 'affected' : 'not_affected';
+		}
+		if ( '' !== $introduced && '' === $fixed ) {
+			return version_compare( $installed, $introduced, '>=' ) ? 'affected' : 'not_affected';
 		}
 		$range = isset( $advisory['vulnerable_versions'] ) ? trim( (string) $advisory['vulnerable_versions'] ) : '';
 		if ( preg_match( '/^(<=|<|>=|>|=)\\s*([0-9][0-9A-Za-z.+_-]*)$/', $range, $matches ) ) {
