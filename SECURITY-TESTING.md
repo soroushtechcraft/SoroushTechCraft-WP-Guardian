@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-The repository CI performs PHP syntax checks and provisions a disposable WordPress + MariaDB environment for integration smoke tests. These checks are repeatable but are not an independent security audit.
+The repository CI performs PHP syntax checks and provisions a disposable WordPress + MariaDB environment for integration smoke tests. The smoke tests exercise scanner output, file integrity change detection, malware heuristic detection, TOTP RFC 6238 verification, version-aware advisory matching, hardening and rollback. These checks are repeatable but are not an independent security audit.
 
 ## Runtime validation required before production
 
