@@ -15,7 +15,7 @@ WP Guardian combines transparent security checks, request inspection, login thro
 - SHA-256 baseline and daily scheduled change detection for WordPress root files, core, plugins and themes.
 - Official WordPress core checksum comparison.
 - Local security event history (bounded retention).
-- Optional WPScan API lookups for installed component versions.
+- Optional WPScan API lookups with fixed-version/introduced-version checks and explicit unknown applicability states.
 - Explicitly approved runtime hardening with a saved settings snapshot and rollback.
 - TOTP multi-factor authentication for standard WordPress password logins, with encrypted secrets at rest.
 - Optional Cloudflare Turnstile CAPTCHA integration with server-side verification.
