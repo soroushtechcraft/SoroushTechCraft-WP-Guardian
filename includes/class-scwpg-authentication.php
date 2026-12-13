@@ -50,6 +50,9 @@ class SCWPG_Authentication {
 			}
 		}
 		$secret = $this->active_secret( $user->ID );
+		if ( is_wp_error( $secret ) ) {
+			return new WP_Error( 'scwpg_mfa_key_unavailable', __( 'MFA secret could not be decrypted. Contact a site administrator to recover account access.', 'sc-wp-guardian' ) );
+		}
 		if ( $secret ) {
 			$code = isset( $_POST['scwpg_totp_code'] ) ? strtoupper( preg_replace( '/[^A-Z0-9]/', '', wp_unslash( $_POST['scwpg_totp_code'] ) ) ) : '';
 			if ( ! self::verify_totp( $secret, $code, time() ) && ! $this->consume_recovery_code( $user->ID, $code ) ) {
@@ -76,7 +79,11 @@ class SCWPG_Authentication {
 
 	public function pending_secret( $user_id ) {
 		$encrypted = get_user_meta( $user_id, self::PENDING_META, true );
-		return $encrypted ? $this->decrypt( $encrypted ) : false;
+		if ( ! $encrypted ) {
+			return false;
+		}
+		$secret = $this->decrypt( $encrypted );
+		return false === $secret ? new WP_Error( 'scwpg_mfa_pending_unreadable', __( 'Pending MFA data cannot be decrypted. Start enrollment again.', 'sc-wp-guardian' ) ) : $secret;
 	}
 
 	public function activate_enrollment( $user_id, $code ) {
@@ -114,7 +121,11 @@ class SCWPG_Authentication {
 
 	public function active_secret( $user_id ) {
 		$encrypted = get_user_meta( $user_id, self::ACTIVE_META, true );
-		return $encrypted ? $this->decrypt( $encrypted ) : false;
+		if ( ! $encrypted ) {
+			return false;
+		}
+		$secret = $this->decrypt( $encrypted );
+		return false === $secret ? new WP_Error( 'scwpg_mfa_secret_unreadable', __( 'The saved MFA secret cannot be decrypted. This can happen after WordPress authentication salts are rotated.', 'sc-wp-guardian' ) ) : $secret;
 	}
 
 	public static function verify_totp( $secret, $code, $time = null ) {
