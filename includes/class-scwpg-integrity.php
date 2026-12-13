@@ -1,0 +1,105 @@
+<?php
+/**
+ * File integrity baseline and comparison.
+ *
+ * @package SoroushTechCraftWPGuardian
+ */
+defined( 'ABSPATH' ) || exit;
+
+class SCWPG_Integrity {
+	const OPTION = 'scwpg_integrity_baseline';
+	const MAX_FILES = 12000;
+	const MAX_FILE_BYTES = 5242880;
+
+	/** Build a bounded baseline for core, plugins and themes. */
+	public function create_baseline() {
+		$roots = array(
+			'core'    => array( ABSPATH . WPINC, ABSPATH . 'wp-admin' ),
+			'plugins' => array( WP_PLUGIN_DIR ),
+			'themes'  => array( get_theme_root() ),
+		);
+		$map = array();
+		foreach ( $roots as $type => $paths ) {
+			foreach ( $paths as $root ) {
+				$this->walk( $root, $type, $map );
+				if ( count( $map ) >= self::MAX_FILES ) {
+					break 2;
+				}
+			}
+		}
+		$baseline = array(
+			'created_at' => current_time( 'mysql', true ),
+			'files'      => $map,
+			'count'      => count( $map ),
+			'truncated'  => count( $map ) >= self::MAX_FILES,
+		);
+		update_option( self::OPTION, $baseline, false );
+		return $baseline;
+	}
+
+	/** Compare current files with the saved baseline. */
+	public function scan() {
+		$baseline = get_option( self::OPTION );
+		if ( ! is_array( $baseline ) || empty( $baseline['files'] ) ) {
+			return new WP_Error( 'scwpg_no_baseline', __( 'Create an integrity baseline before scanning changes.', 'sc-wp-guardian' ) );
+		}
+		$current = array();
+		$roots = array( ABSPATH . WPINC, ABSPATH . 'wp-admin', WP_PLUGIN_DIR, get_theme_root() );
+		foreach ( $roots as $root ) {
+			$this->walk( $root, 'file', $current );
+			if ( count( $current ) >= self::MAX_FILES ) {
+				break;
+			}
+		}
+		$changed = array();
+		foreach ( $current as $path => $hash ) {
+			if ( ! isset( $baseline['files'][ $path ] ) ) {
+				$changed[] = array( 'type' => 'added', 'path' => $path );
+			} elseif ( ! hash_equals( $baseline['files'][ $path ], $hash ) ) {
+				$changed[] = array( 'type' => 'modified', 'path' => $path );
+			}
+		}
+		foreach ( $baseline['files'] as $path => $hash ) {
+			if ( ! isset( $current[ $path ] ) ) {
+				$changed[] = array( 'type' => 'missing', 'path' => $path );
+			}
+		}
+		return array(
+			'scanned_at' => current_time( 'mysql', true ),
+			'baseline_at' => isset( $baseline['created_at'] ) ? $baseline['created_at'] : '',
+			'checked' => count( $current ),
+			'changes' => array_slice( $changed, 0, 500 ),
+			'truncated' => count( $current ) >= self::MAX_FILES || count( $changed ) > 500,
+		);
+	}
+
+	private function walk( $root, $type, &$map ) {
+		if ( ! is_dir( $root ) || ! is_readable( $root ) ) {
+			return;
+		}
+		try {
+			$iterator = new RecursiveIteratorIterator(
+				new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS ),
+				RecursiveIteratorIterator::LEAVES_ONLY
+			);
+			foreach ( $iterator as $file ) {
+				if ( count( $map ) >= self::MAX_FILES ) {
+					return;
+				}
+				if ( ! $file->isFile() || $file->isLink() || $file->getSize() > self::MAX_FILE_BYTES ) {
+					continue;
+				}
+				$path = wp_normalize_path( $file->getPathname() );
+				if ( false !== strpos( $path, '/cache/' ) || false !== strpos( $path, '/uploads/' ) || false !== strpos( $path, '/node_modules/' ) ) {
+					continue;
+				}
+				$hash = @hash_file( 'sha256', $path );
+				if ( is_string( $hash ) ) {
+					$map[ $path ] = $hash;
+				}
+			}
+		} catch ( Exception $exception ) {
+			// A partial baseline is explicitly marked by the caller's file cap.
+		}
+	}
+}
