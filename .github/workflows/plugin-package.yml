@@ -1,0 +1,53 @@
+name: Build installable WordPress plugin ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wp-guardian.php'
+      - 'includes/**'
+      - 'assets/**'
+      - 'languages/**'
+      - 'readme.txt'
+      - '.github/workflows/plugin-package.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate PHP syntax
+        run: |
+          find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -r -n1 php -l
+
+      - name: Assemble installable plugin directory
+        run: |
+          set -euo pipefail
+          PACKAGE="soroushtechcraft-wp-guardian"
+          mkdir -p "dist/$PACKAGE"
+          cp wp-guardian.php readme.txt "dist/$PACKAGE/"
+          cp -R includes "dist/$PACKAGE/includes"
+          if [ -d assets ]; then cp -R assets "dist/$PACKAGE/assets"; fi
+          if [ -d languages ]; then cp -R languages "dist/$PACKAGE/languages"; fi
+          test -f "dist/$PACKAGE/wp-guardian.php"
+          test -d "dist/$PACKAGE/includes"
+
+      - name: Create plugin ZIP
+        run: |
+          cd dist
+          zip -qr soroushtechcraft-wp-guardian-0.3.0-beta.1.zip soroushtechcraft-wp-guardian
+          unzip -t soroushtechcraft-wp-guardian-0.3.0-beta.1.zip
+
+      - name: Upload installable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: soroushtechcraft-wp-guardian-0.3.0-beta.1
+          path: dist/soroushtechcraft-wp-guardian-0.3.0-beta.1.zip
+          if-no-files-found: error
+          retention-days: 14
