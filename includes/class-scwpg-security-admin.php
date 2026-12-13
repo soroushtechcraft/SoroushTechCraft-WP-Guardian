@@ -21,6 +21,7 @@ class SCWPG_Security_Admin {
 		add_action( 'admin_menu', array( $this, 'add_submenu' ) );
 		add_action( 'admin_post_scwpg_integrity_baseline', array( $this, 'baseline' ) );
 		add_action( 'admin_post_scwpg_integrity_scan', array( $this, 'integrity_scan' ) );
+		add_action( 'admin_post_scwpg_core_verify', array( $this, 'core_verify' ) );
 		add_action( 'admin_post_scwpg_hardening_apply', array( $this, 'hardening_apply' ) );
 		add_action( 'admin_post_scwpg_hardening_rollback', array( $this, 'hardening_rollback' ) );
 		add_action( 'admin_post_scwpg_firewall_settings', array( $this, 'save_firewall' ) );
@@ -55,6 +56,13 @@ class SCWPG_Security_Admin {
 		$result = $this->integrity->scan();
 		set_transient( 'scwpg_integrity_result_' . get_current_user_id(), $result, DAY_IN_SECONDS );
 		$this->redirect( 'integrity', is_wp_error( $result ) ? 'missing' : 'scanned' );
+	}
+
+	public function core_verify() {
+		$this->guard( 'scwpg_core_verify' );
+		$result = $this->integrity->verify_core_checksums();
+		set_transient( 'scwpg_core_checksum_result_' . get_current_user_id(), $result, DAY_IN_SECONDS );
+		$this->redirect( 'core-checksums', is_wp_error( $result ) ? 'unavailable' : 'complete' );
 	}
 
 	public function hardening_apply() {
@@ -107,6 +115,9 @@ class SCWPG_Security_Admin {
 		$settings = ( new SCWPG_Firewall() )->settings();
 		$integrity = get_transient( 'scwpg_integrity_result_' . get_current_user_id() );
 		$vulnerabilities = get_transient( 'scwpg_vulnerability_result_' . get_current_user_id() );
+		$core_checksums = get_transient( 'scwpg_core_checksum_result_' . get_current_user_id() );
+		$events = get_option( 'scwpg_security_events', array() );
+		$events = is_array( $events ) ? array_slice( $events, 0, 20 ) : array();
 		?>
 		<div class="wrap scwpg-wrap">
 			<header class="scwpg-hero"><div><p class="scwpg-eyebrow">SOROUSH TECH CRAFT</p><h1><?php esc_html_e( 'Protection & Monitoring', 'sc-wp-guardian' ); ?></h1><p><?php esc_html_e( 'Firewall controls, file integrity, vulnerability intelligence and reversible hardening.', 'sc-wp-guardian' ); ?></p></div></header>
@@ -131,6 +142,8 @@ class SCWPG_Security_Admin {
 					<p><strong><?php echo esc_html( isset( $integrity['checked'] ) ? sprintf( __( '%d files checked.', 'sc-wp-guardian' ), $integrity['checked'] ) : ( isset( $integrity['baseline']['count'] ) ? sprintf( __( 'Baseline created for %d files.', 'sc-wp-guardian' ), $integrity['baseline']['count'] ) : '' ) ); ?></strong></p>
 					<?php if ( ! empty( $integrity['changes'] ) ) : ?><ul><?php foreach ( $integrity['changes'] as $change ) : ?><li><?php echo esc_html( strtoupper( $change['type'] ) . ': ' . $change['path'] ); ?></li><?php endforeach; ?></ul><?php elseif ( isset( $integrity['changes'] ) ) : ?><p><?php esc_html_e( 'No differences detected against the saved baseline.', 'sc-wp-guardian' ); ?></p><?php endif; ?>
 				<?php endif; ?>
+				<?php $this->post_form( 'scwpg_core_verify', 'scwpg_core_verify' ); ?><?php submit_button( __( 'Verify official WordPress core checksums', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form>
+				<?php if ( is_wp_error( $core_checksums ) ) : ?><p><?php echo esc_html( $core_checksums->get_error_message() ); ?></p><?php elseif ( is_array( $core_checksums ) ) : ?><p><?php echo esc_html( sprintf( __( 'Official checksum comparison: %1$d files checked; %2$d mismatches; WordPress %3$s.', 'sc-wp-guardian' ), $core_checksums['checked'], count( $core_checksums['issues'] ), $core_checksums['version'] ) ); ?></p><?php endif; ?>
 			</section>
 			<section class="scwpg-finding">
 				<h2><?php esc_html_e( 'Vulnerability intelligence', 'sc-wp-guardian' ); ?></h2>
@@ -149,6 +162,7 @@ class SCWPG_Security_Admin {
 				</form>
 				<?php $this->post_form( 'scwpg_hardening_rollback', 'scwpg_hardening_rollback' ); ?><?php submit_button( __( 'Restore saved settings snapshot', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form>
 			</section>
+ 			<section class="scwpg-finding"><h2><?php esc_html_e( 'Recent security events', 'sc-wp-guardian' ); ?></h2><?php if ( empty( $events ) ) : ?><p><?php esc_html_e( 'No security events have been recorded yet.', 'sc-wp-guardian' ); ?></p><?php else : ?><ul><?php foreach ( $events as $event ) : ?><li><?php echo esc_html( $event['time'] . ' · ' . $event['type'] . ' · ' . $event['detail'] ); ?></li><?php endforeach; ?></ul><?php endif; ?></section>
 			<p><a href="https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian" target="_blank" rel="noopener noreferrer">GitHub</a> · <a href="https://www.linkedin.com/in/soroushsoleimani/" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
 			<p><?php esc_html_e( 'Important: this is an evolving security tool, not a substitute for an independent audit. Do not enable blocking mode or apply hardening on production without staging validation and a verified backup.', 'sc-wp-guardian' ); ?></p>
 		</div>
