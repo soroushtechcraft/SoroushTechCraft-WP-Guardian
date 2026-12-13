@@ -3,7 +3,7 @@
  * Plugin Name: SoroushTechCraft WP Guardian
  * Plugin URI: https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian
  * Description: WordPress security monitoring, firewall controls and guided hardening.
- * Version: 0.2.0
+ * Version: 0.3.0-beta.1
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: SoroushTechCraft
@@ -15,7 +15,7 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-define( 'SCWPG_VERSION', '0.2.0' );
+define( 'SCWPG_VERSION', '0.3.0-beta.1' );
 define( 'SCWPG_FILE', __FILE__ );
 define( 'SCWPG_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SCWPG_URL', plugin_dir_url( __FILE__ ) );
