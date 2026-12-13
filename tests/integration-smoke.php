@@ -2,7 +2,7 @@
 /**
  * Smoke tests executed inside a disposable WordPress installation.
  */
-require dirname( __DIR__, 5 ) . '/wp-load.php';
+require dirname( __DIR__, 4 ) . '/wp-load.php';
 
 $required = array( 'SCWPG_Scanner', 'SCWPG_Integrity', 'SCWPG_Firewall', 'SCWPG_Vulnerabilities', 'SCWPG_Remediation', 'SCWPG_Security_Admin' );
 foreach ( $required as $class ) {
