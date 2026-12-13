@@ -18,15 +18,29 @@ if ( ! is_array( $scan ) || empty( $scan['counts'] ) || ! isset( $scan['findings
 	exit( 1 );
 }
 
+$probe = __DIR__ . '/.scwpg-integrity-probe.tmp';
+file_put_contents( $probe, 'baseline-content' );
 $integrity = new SCWPG_Integrity();
 $baseline = $integrity->create_baseline();
 if ( empty( $baseline['files'] ) ) {
 	fwrite( STDERR, "Integrity baseline is empty.\n" );
+	unlink( $probe );
 	exit( 1 );
 }
+file_put_contents( $probe, 'changed-content' );
 $comparison = $integrity->scan();
-if ( is_wp_error( $comparison ) || ! isset( $comparison['changes'] ) ) {
-	fwrite( STDERR, "Integrity comparison failed.\n" );
+$detected = false;
+if ( ! is_wp_error( $comparison ) && isset( $comparison['changes'] ) ) {
+	foreach ( $comparison['changes'] as $change ) {
+		if ( 'modified' === $change['type'] && wp_normalize_path( $probe ) === $change['path'] ) {
+			$detected = true;
+			break;
+		}
+	}
+}
+unlink( $probe );
+if ( ! $detected ) {
+	fwrite( STDERR, "Integrity monitor did not detect the modified test file.\n" );
 	exit( 1 );
 }
 
@@ -38,8 +52,8 @@ if ( empty( $firewall->settings()['login_limit'] ) ) {
 	fwrite( STDERR, "Hardening setting was not applied.\n" );
 	exit( 1 );
 }
-if ( is_wp_error( $remediation->rollback() ) ) {
-	fwrite( STDERR, "Hardening rollback failed.\n" );
+if ( is_wp_error( $remediation->rollback() ) || ! empty( $firewall->settings()['login_limit'] ) ) {
+	fwrite( STDERR, "Hardening rollback did not restore the previous settings.\n" );
 	exit( 1 );
 }
 
