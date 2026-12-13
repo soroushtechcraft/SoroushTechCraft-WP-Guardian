@@ -117,12 +117,13 @@ class SCWPG_Admin {
 			<section class="scwpg-intro">
 				<div>
 					<h2><?php esc_html_e( 'Your WordPress security overview', 'sc-wp-guardian' ); ?></h2>
-					<p><?php esc_html_e( 'Run a read-only health scan. Findings include evidence and practical recommendations. This initial release does not change your site configuration.', 'sc-wp-guardian' ); ?></p>
+					<p><?php esc_html_e( 'Run a security health scan, then open Protection & Monitoring for firewall controls, file integrity checks, vulnerability intelligence and administrator-approved hardening.', 'sc-wp-guardian' ); ?></p>
 				</div>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="scwpg_run_scan">
 					<?php wp_nonce_field( 'scwpg_run_scan' ); ?>
 					<button class="button button-primary scwpg-scan-button" type="submit"><?php esc_html_e( 'Run security scan', 'sc-wp-guardian' ); ?></button>
+					<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=scwpg-protection' ) ); ?>"><?php esc_html_e( 'Protection & Monitoring', 'sc-wp-guardian' ); ?></a>
 				</form>
 			</section>
 
