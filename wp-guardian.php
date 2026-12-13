@@ -41,3 +41,40 @@ function scwpg_bootstrap() {
 	$security_admin->register();
 }
 add_action( 'plugins_loaded', 'scwpg_bootstrap' );
+
+/** Schedule recurring integrity checks after an administrator creates a baseline. */
+function scwpg_schedule_integrity_monitor() {
+	if ( ! wp_next_scheduled( 'scwpg_integrity_cron' ) ) {
+		wp_schedule_event( time() + 300, 'twicedaily', 'scwpg_integrity_cron' );
+	}
+}
+add_action( 'init', 'scwpg_schedule_integrity_monitor' );
+
+/** Run scheduled integrity comparisons and record detected changes locally. */
+function scwpg_run_integrity_monitor() {
+	$integrity = new SCWPG_Integrity();
+	$result = $integrity->scan();
+	if ( is_wp_error( $result ) ) {
+		return;
+	}
+	update_option( 'scwpg_integrity_last_cron', $result, false );
+	if ( ! empty( $result['changes'] ) ) {
+		$events = get_option( 'scwpg_security_events', array() );
+		$events = is_array( $events ) ? $events : array();
+		foreach ( array_slice( $result['changes'], 0, 100 ) as $change ) {
+			array_unshift( $events, array(
+				'time' => current_time( 'mysql', true ),
+				'type' => 'integrity_' . sanitize_key( $change['type'] ),
+				'detail' => sanitize_text_field( $change['path'] ),
+			) );
+		}
+		update_option( 'scwpg_security_events', array_slice( $events, 0, 200 ), false );
+	}
+}
+add_action( 'scwpg_integrity_cron', 'scwpg_run_integrity_monitor' );
+
+/** Remove the scheduled integrity job when the plugin is deactivated. */
+function scwpg_deactivate() {
+	wp_clear_scheduled_hook( 'scwpg_integrity_cron' );
+}
+register_deactivation_hook( SCWPG_FILE, 'scwpg_deactivate' );
