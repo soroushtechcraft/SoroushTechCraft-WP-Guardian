@@ -1,1 +1,1 @@
-# -SoroushTechCraft-WP-Guardian
+# SoroushTechCraft-WP-Guardian
