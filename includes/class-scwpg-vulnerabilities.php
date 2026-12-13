@@ -46,15 +46,65 @@ class SCWPG_Vulnerabilities {
 
 	private function normalize_result( $type, $slug, $version, $data ) {
 		$payload = isset( $data[ $slug ] ) && is_array( $data[ $slug ] ) ? $data[ $slug ] : $data;
-		$advisories = isset( $payload['vulnerabilities'] ) && is_array( $payload['vulnerabilities'] ) ? $payload['vulnerabilities'] : array();
+		if ( ! isset( $payload['vulnerabilities'] ) ) {
+			foreach ( $data as $candidate ) {
+				if ( is_array( $candidate ) && isset( $candidate['vulnerabilities'] ) ) {
+					$payload = $candidate;
+					break;
+				}
+			}
+		}
+		$raw = isset( $payload['vulnerabilities'] ) && is_array( $payload['vulnerabilities'] ) ? $payload['vulnerabilities'] : array();
+		$advisories = array();
+		$counts = array( 'affected' => 0, 'not_affected' => 0, 'unknown' => 0 );
+		foreach ( array_slice( $raw, 0, 100 ) as $advisory ) {
+			if ( ! is_array( $advisory ) ) {
+				continue;
+			}
+			$status = self::evaluate_advisory( $version, $advisory );
+			++$counts[ $status ];
+			$advisories[] = array(
+				'title' => isset( $advisory['title'] ) ? sanitize_text_field( $advisory['title'] ) : __( 'Untitled advisory', 'sc-wp-guardian' ),
+				'status' => $status,
+				'fixed_in' => isset( $advisory['fixed_in'] ) ? sanitize_text_field( $advisory['fixed_in'] ) : '',
+				'cve' => isset( $advisory['references']['cve'] ) && is_array( $advisory['references']['cve'] ) ? array_map( 'sanitize_text_field', array_slice( $advisory['references']['cve'], 0, 5 ) ) : array(),
+				'references' => isset( $advisory['references']['url'] ) && is_array( $advisory['references']['url'] ) ? array_map( 'esc_url_raw', array_slice( $advisory['references']['url'], 0, 5 ) ) : array(),
+			);
+		}
 		return array(
 			'type' => $type,
-			'slug' => $slug,
-			'version' => $version,
+			'slug' => sanitize_key( $slug ),
+			'version' => sanitize_text_field( $version ),
 			'advisory_count' => count( $advisories ),
-			'advisories' => array_slice( $advisories, 0, 20 ),
-			'requires_version_review' => true,
+			'counts' => $counts,
+			'advisories' => $advisories,
+			'provider' => 'WPScan API',
+			'checked_at' => current_time( 'mysql', true ),
 		);
+	}
+
+	/**
+	 * Compare a component version only when provider version bounds are explicit.
+	 * Unknown or unsupported range syntax is never labelled vulnerable.
+	 */
+	public static function evaluate_advisory( $installed, $advisory ) {
+		$installed = ltrim( (string) $installed, 'vV' );
+		if ( '' === $installed || ! is_array( $advisory ) ) {
+			return 'unknown';
+		}
+		$introduced = isset( $advisory['introduced_in'] ) ? ltrim( (string) $advisory['introduced_in'], 'vV' ) : '';
+		$fixed = isset( $advisory['fixed_in'] ) ? ltrim( (string) $advisory['fixed_in'], 'vV' ) : '';
+		if ( '' !== $introduced && version_compare( $installed, $introduced, '<' ) ) {
+			return 'not_affected';
+		}
+		if ( '' !== $fixed && preg_match( '/^[0-9][0-9A-Za-z.+_-]*$/', $fixed ) ) {
+			return version_compare( $installed, $fixed, '<' ) ? 'affected' : 'not_affected';
+		}
+		$range = isset( $advisory['vulnerable_versions'] ) ? trim( (string) $advisory['vulnerable_versions'] ) : '';
+		if ( preg_match( '/^(<=|<|>=|>|=)\\s*([0-9][0-9A-Za-z.+_-]*)$/', $range, $matches ) ) {
+			return version_compare( $installed, $matches[2], $matches[1] ) ? 'affected' : 'not_affected';
+		}
+		return 'unknown';
 	}
 
 	private function request( $endpoint ) {
