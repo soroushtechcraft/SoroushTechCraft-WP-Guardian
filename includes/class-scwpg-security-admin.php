@@ -10,11 +10,13 @@ class SCWPG_Security_Admin {
 	private $integrity;
 	private $vulnerabilities;
 	private $remediation;
+	private $malware;
 
 	public function __construct() {
 		$this->integrity = new SCWPG_Integrity();
 		$this->vulnerabilities = new SCWPG_Vulnerabilities();
 		$this->remediation = new SCWPG_Remediation();
+		$this->malware = new SCWPG_Malware();
 	}
 
 	public function register() {
@@ -26,6 +28,9 @@ class SCWPG_Security_Admin {
 		add_action( 'admin_post_scwpg_hardening_rollback', array( $this, 'hardening_rollback' ) );
 		add_action( 'admin_post_scwpg_firewall_settings', array( $this, 'save_firewall' ) );
 		add_action( 'admin_post_scwpg_vulnerability_scan', array( $this, 'vulnerability_scan' ) );
+		add_action( 'admin_post_scwpg_malware_scan', array( $this, 'malware_scan' ) );
+		add_action( 'admin_post_scwpg_malware_quarantine', array( $this, 'malware_quarantine' ) );
+		add_action( 'admin_post_scwpg_malware_restore', array( $this, 'malware_restore' ) );
 	}
 
 	public function add_submenu() {
@@ -95,6 +100,42 @@ class SCWPG_Security_Admin {
 		$this->redirect( 'firewall', 'saved' );
 	}
 
+	public function malware_scan() {
+		$this->guard( 'scwpg_malware_scan' );
+		$result = $this->malware->scan();
+		set_transient( 'scwpg_malware_result_' . get_current_user_id(), $result, DAY_IN_SECONDS );
+		$this->redirect( 'malware', 'complete' );
+	}
+
+	public function malware_quarantine() {
+		$this->guard( 'scwpg_malware_quarantine' );
+		$id = isset( $_POST['finding_id'] ) ? sanitize_text_field( wp_unslash( $_POST['finding_id'] ) ) : '';
+		$result = get_transient( 'scwpg_malware_result_' . get_current_user_id() );
+		$selected = null;
+		if ( is_array( $result ) && ! empty( $result['findings'] ) ) {
+			foreach ( $result['findings'] as $finding ) {
+				if ( isset( $finding['id'] ) && hash_equals( $finding['id'], $id ) ) {
+					$selected = $finding;
+					break;
+				}
+			}
+		}
+		if ( ! $selected || empty( $selected['quarantinable'] ) ) {
+			$this->redirect( 'malware', 'invalid-target' );
+		}
+		$quarantined = $this->malware->quarantine( $selected['path'], $selected['sha256'] );
+		set_transient( 'scwpg_malware_action_' . get_current_user_id(), $quarantined, DAY_IN_SECONDS );
+		$this->redirect( 'malware', is_wp_error( $quarantined ) ? 'quarantine-failed' : 'quarantined' );
+	}
+
+	public function malware_restore() {
+		$this->guard( 'scwpg_malware_restore' );
+		$id = isset( $_POST['quarantine_id'] ) ? sanitize_text_field( wp_unslash( $_POST['quarantine_id'] ) ) : '';
+		$result = $this->malware->restore( $id );
+		set_transient( 'scwpg_malware_action_' . get_current_user_id(), $result, DAY_IN_SECONDS );
+		$this->redirect( 'malware', is_wp_error( $result ) ? 'restore-failed' : 'restored' );
+	}
+
 	public function vulnerability_scan() {
 		$this->guard( 'scwpg_vulnerability_scan' );
 		$result = $this->vulnerabilities->check_installed_components();
@@ -116,6 +157,9 @@ class SCWPG_Security_Admin {
 		$integrity = get_transient( 'scwpg_integrity_result_' . get_current_user_id() );
 		$vulnerabilities = get_transient( 'scwpg_vulnerability_result_' . get_current_user_id() );
 		$core_checksums = get_transient( 'scwpg_core_checksum_result_' . get_current_user_id() );
+		$malware = get_transient( 'scwpg_malware_result_' . get_current_user_id() );
+		$quarantine = $this->malware->list_quarantine();
+		$malware_action = get_transient( 'scwpg_malware_action_' . get_current_user_id() );
 		$events = get_option( 'scwpg_security_events', array() );
 		$events = is_array( $events ) ? array_slice( $events, 0, 20 ) : array();
 		?>
@@ -144,6 +188,22 @@ class SCWPG_Security_Admin {
 				<?php endif; ?>
 				<?php $this->post_form( 'scwpg_core_verify', 'scwpg_core_verify' ); ?><?php submit_button( __( 'Verify official WordPress core checksums', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form>
 				<?php if ( is_wp_error( $core_checksums ) ) : ?><p><?php echo esc_html( $core_checksums->get_error_message() ); ?></p><?php elseif ( is_array( $core_checksums ) ) : ?><p><?php echo esc_html( sprintf( __( 'Official checksum comparison: %1$d files checked; %2$d mismatches; WordPress %3$s.', 'sc-wp-guardian' ), $core_checksums['checked'], count( $core_checksums['issues'] ), $core_checksums['version'] ) ); ?></p><?php endif; ?>
+			</section>
+			<section class="scwpg-finding">
+				<h2><?php esc_html_e( 'Malware heuristics & quarantine', 'sc-wp-guardian' ); ?></h2>
+				<p><?php esc_html_e( 'Scans executable PHP-family files in WordPress core, plugins, themes and uploads using bounded heuristic signatures. A match is an indicator, not proof of compromise. Review every result against a trusted vendor copy. Quarantine is disabled unless an absolute writable directory outside both WordPress and the web document root is configured as SCWPG_QUARANTINE_DIR in wp-config.php.', 'sc-wp-guardian' ); ?></p>
+				<?php $this->post_form( 'scwpg_malware_scan', 'scwpg_malware_scan' ); ?><?php submit_button( __( 'Run malware heuristic scan', 'sc-wp-guardian' ), 'primary', 'submit', false ); ?></form>
+				<?php if ( is_array( $malware ) ) : ?>
+					<p><?php echo esc_html( sprintf( __( '%1$d executable files checked; %2$d indicators found.', 'sc-wp-guardian' ), $malware['files_checked'], count( $malware['findings'] ) ) ); ?></p>
+					<?php foreach ( $malware['findings'] as $finding ) : ?>
+						<div class="scwpg-finding"><strong><?php echo esc_html( $finding['relative_path'] ); ?></strong><p><?php echo esc_html( implode( ', ', $finding['signals'] ) ); ?></p><code><?php echo esc_html( $finding['sha256'] ); ?></code>
+							<?php if ( ! empty( $finding['quarantinable'] ) ) : ?><?php $this->post_form( 'scwpg_malware_quarantine', 'scwpg_malware_quarantine' ); ?><input type="hidden" name="finding_id" value="<?php echo esc_attr( $finding['id'] ); ?>"><?php submit_button( __( 'Quarantine reviewed file', 'sc-wp-guardian' ), 'delete', 'submit', false ); ?></form><?php else : ?><p><?php esc_html_e( 'Core or unsupported path: quarantine is intentionally unavailable for this target.', 'sc-wp-guardian' ); ?></p><?php endif; ?>
+						</div>
+					<?php endforeach; ?>
+				<?php endif; ?>
+				<?php if ( is_wp_error( $malware_action ) ) : ?><p><?php echo esc_html( $malware_action->get_error_message() ); ?></p><?php elseif ( is_array( $malware_action ) ) : ?><p><?php esc_html_e( 'File action completed. Review the quarantine inventory below.', 'sc-wp-guardian' ); ?></p><?php endif; ?>
+				<h3><?php esc_html_e( 'Quarantine inventory', 'sc-wp-guardian' ); ?></h3>
+				<?php if ( is_wp_error( $quarantine ) ) : ?><p><?php echo esc_html( $quarantine->get_error_message() ); ?></p><?php elseif ( empty( $quarantine ) ) : ?><p><?php esc_html_e( 'No quarantined files are currently recorded.', 'sc-wp-guardian' ); ?></p><?php else : ?><ul><?php foreach ( $quarantine as $item ) : ?><li><?php echo esc_html( $item['original_path'] . ' · ' . $item['quarantined_at'] ); ?> <?php $this->post_form( 'scwpg_malware_restore', 'scwpg_malware_restore' ); ?><input type="hidden" name="quarantine_id" value="<?php echo esc_attr( $item['id'] ); ?>"><?php submit_button( __( 'Restore file', 'sc-wp-guardian' ), 'secondary', 'submit', false ); ?></form></li><?php endforeach; ?></ul><?php endif; ?>
 			</section>
 			<section class="scwpg-finding">
 				<h2><?php esc_html_e( 'Vulnerability intelligence', 'sc-wp-guardian' ); ?></h2>
