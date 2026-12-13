@@ -79,10 +79,10 @@ class SCWPG_Scanner {
 	 */
 	private function check_core_updates( &$findings ) {
 		require_once ABSPATH . WPINC . '/update.php';
-		wp_version_check();
+		require_once ABSPATH . 'wp-admin/includes/update.php';
 
 		$updates = get_core_updates( array( 'dismissed' => false ) );
-		if ( is_array( $updates ) ) {
+		if ( is_array( $updates ) && ! empty( $updates ) ) {
 			foreach ( $updates as $update ) {
 				if ( isset( $update->response ) && 'upgrade' === $update->response ) {
 					$this->add_finding(
@@ -101,6 +101,18 @@ class SCWPG_Scanner {
 					return;
 				}
 			}
+		}
+
+		if ( false === $updates || null === $updates ) {
+			$this->add_finding(
+				$findings,
+				'core-update-data-unavailable',
+				'low',
+				__( 'WordPress core update data is unavailable', 'sc-wp-guardian' ),
+				__( 'No current core update response is available in the local WordPress update data.', 'sc-wp-guardian' ),
+				__( 'Refresh WordPress updates from the Dashboard before treating this check as complete.', 'sc-wp-guardian' )
+			);
+			return;
 		}
 
 		$this->add_finding(
