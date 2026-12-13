@@ -15,7 +15,6 @@ WP Guardian combines transparent security checks, request inspection, login thro
 - SHA-256 baseline and daily scheduled change detection for WordPress root files, core, plugins and themes.
 - Official WordPress core checksum comparison.
 - Local security event history (bounded retention).
-- Scheduled CodeQL static analysis workflow.
 - Optional WPScan API lookups for installed component versions.
 - Explicitly approved runtime hardening with a saved settings snapshot and rollback.
 - Administrator dashboard for protection and monitoring.
