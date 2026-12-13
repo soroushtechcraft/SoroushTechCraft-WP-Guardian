@@ -43,7 +43,7 @@ jobs:
           cd /tmp/wp-test
           wp core download --allow-root
           wp config create --dbname=wordpress --dbuser=wordpress --dbpass=wordpress --dbhost=127.0.0.1 --allow-root
-          wp config set SCWPG_QUARANTINE_DIR /tmp/wp-guardian-quarantine --raw --allow-root
+          wp config set SCWPG_QUARANTINE_DIR /tmp/wp-guardian-quarantine --allow-root
           wp config set SCWPG_TURNSTILE_SITE_KEY test-site-key --allow-root
           wp config set SCWPG_TURNSTILE_SECRET_KEY test-secret-key --allow-root
           wp core install --url=http://localhost --title="WP Guardian CI" --admin_user=admin --admin_password="ci-password-not-for-production" --admin_email=ci@example.test --allow-root
