@@ -18,7 +18,7 @@ WP Guardian provides:
 * Optional XML-RPC and public-registration restrictions.
 * SHA-256 file integrity baselines and daily scheduled change checks for root, core, plugins and themes.
 * Official WordPress core checksum verification.
-* Local security event history and CodeQL static analysis workflow.
+* Local security event history.
 * Optional WPScan API vulnerability lookups (requires an API token).
 * Explicitly approved, reversible runtime hardening controls with a settings snapshot rollback.
 
