@@ -45,7 +45,7 @@ add_action( 'plugins_loaded', 'scwpg_bootstrap' );
 /** Schedule recurring integrity checks after an administrator creates a baseline. */
 function scwpg_schedule_integrity_monitor() {
 	if ( ! wp_next_scheduled( 'scwpg_integrity_cron' ) ) {
-		wp_schedule_event( time() + 300, 'twicedaily', 'scwpg_integrity_cron' );
+		wp_schedule_event( time() + 300, 'daily', 'scwpg_integrity_cron' );
 	}
 }
 add_action( 'init', 'scwpg_schedule_integrity_monitor' );
