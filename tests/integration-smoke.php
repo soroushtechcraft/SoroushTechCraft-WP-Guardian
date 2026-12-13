@@ -114,6 +114,7 @@ if ( ! SCWPG_Authentication::verify_totp( 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '2
 	exit( 1 );
 }
 
+require_once ABSPATH . 'wp-admin/includes/user.php';
 $mfa_user_id = wp_insert_user( array( 'user_login' => 'scwpg-mfa-fixture', 'user_pass' => wp_generate_password( 24 ), 'user_email' => 'mfa-fixture@example.test' ) );
 $authentication = new SCWPG_Authentication();
 $pending_secret = $authentication->begin_enrollment( $mfa_user_id );
