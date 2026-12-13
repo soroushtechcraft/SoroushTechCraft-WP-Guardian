@@ -15,6 +15,7 @@ class SCWPG_Firewall {
 		add_action( 'init', array( $this, 'inspect_request' ), 0 );
 		add_filter( 'authenticate', array( $this, 'throttle_authentication' ), 25, 3 );
 		add_action( 'wp_login_failed', array( $this, 'record_failed_login' ) );
+		add_action( 'wp_login', array( $this, 'clear_failed_logins' ) );
 		add_filter( 'xmlrpc_enabled', array( $this, 'filter_xmlrpc' ) );
 		add_filter( 'pre_option_users_can_register', array( $this, 'filter_registration' ) );
 	}
@@ -63,6 +64,10 @@ class SCWPG_Firewall {
 			return new WP_Error( 'scwpg_rate_limited', __( 'Too many failed sign-in attempts. Try again later.', 'sc-wp-guardian' ) );
 		}
 		return $user;
+	}
+
+	public function clear_failed_logins( $username, $user ) {
+		delete_transient( $this->attempt_key() );
 	}
 
 	public function record_failed_login( $username ) {
