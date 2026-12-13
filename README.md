@@ -57,8 +57,8 @@ The following capabilities are required before claiming broad feature parity wit
 
 - Signature intelligence, deeper database-content scanning, false-positive tuning and vendor-verified malware definitions.
 - Maintained managed WAF rules, IP reputation, allow/deny lists, trusted-proxy configuration, rate controls by account and endpoint, and carefully tested virtual patching.
-- Multi-factor authentication, CAPTCHA/challenge flows, password policy, session controls and recovery-safe account protection.
-- Exact affected-version matching for vulnerability advisories, CVE/CVSS metadata, provider freshness and update-feed automation.
+- Broader MFA coverage for application passwords and external authentication flows, password policy, session controls, and recovery-safe account protection.
+- Complete advisory range parsing, CVE/CVSS severity metadata and display, provider freshness checks, signed update feeds and automated advisory refresh.
 - Scheduled full malware scans, notification delivery, downloadable reports, multisite support and broader server/PHP/WordPress compatibility coverage.
 - A hardened remediation engine with per-action previews, verified backups, rollback tests and audit history.
 - Independent third-party penetration testing and remediation of all accepted findings.
@@ -71,20 +71,25 @@ These are release gates, not claims about existing functionality.
 WP Guardian is a modular security monitoring and hardening assistant for WordPress. It offers request inspection, login throttling, file integrity comparison, optional vulnerability intelligence and administrator-approved runtime controls.
 
 ### فارسی
-WP Guardian مجموعه‌ای ماژولار برای پایش و تقویت امنیت وردپرس است. امکانات پیاده‌سازی‌شده شامل بررسی وضعیت امنیتی، فایروال مبتنی بر قواعد تشخیصی، محدودسازی تلاش ورود ناموفق، پایش تغییرات فایل با هش SHA-256، اتصال اختیاری به پایگاه آسیب‌پذیری WPScan و اعمال کنترل‌های سخت‌سازی با تأیید مدیر و امکان بازگردانی تنظیمات است.
+WP Guardian در نسخهٔ بتای 0.3.0 مجموعه‌ای در حال توسعه برای پایش و تقویت امنیت وردپرس است. امکانات فعلی شامل فایروال محلی مبتنی بر قواعد تشخیصی، محدودسازی ورود، فهرست مجاز/مسدود IP، MFA مبتنی بر TOTP با کدهای بازیابی، CAPTCHA اختیاری Cloudflare Turnstile، اسکن اکتشافی بدافزار در فایل‌ها و نمونه‌هایی از پایگاه داده، قرنطینه و بازیابی فایل با کنترل هش، پایش یکپارچگی و اتصال اختیاری به WPScan است.
 
-این نسخه هنوز از نظر پوشش امکانات هم‌سطح Wordfence یا Solid Security نیست. قواعد فایروال ممکن است خطای مثبت یا منفی داشته باشند؛ پایش فایل به baseline محلی وابسته است و اتصال WPScan به توکن و پوشش سرویس وابسته است. ممیزی مستقل شخص ثالث هنوز انجام نشده است. پیش از استفاده عملیاتی، همه قابلیت‌ها باید در محیط staging آزمایش شوند.
+این نسخه هنوز از نظر پوشش امکانات هم‌سطح Wordfence یا Solid Security نیست. فایروال دارای feed مدیریت‌شدهٔ تجاری نیست و اسکن بدافزار مبتنی بر heuristic است؛ ممکن است خطای مثبت یا منفی داشته باشد. MFA فقط فرم ورود استاندارد وردپرس را پوشش می‌دهد. ممیزی مستقل شخص ثالث و تست نفوذ انجام نشده‌اند. پیش از استفاده عملیاتی، قابلیت‌ها را در محیط staging آزمایش کنید.
 
 ### Русский
-WP Guardian — модульный инструмент мониторинга и усиления безопасности WordPress. Реализованы проверка запросов, ограничение неудачных попыток входа, контроль целостности файлов на основе SHA-256, необязательная интеграция с WPScan и управляемые администратором обратимые настройки.
+WP Guardian 0.3.0-beta.1 — разрабатываемый набор средств мониторинга и усиления безопасности WordPress. Реализованы локальные правила проверки HTTP-запросов, ограничение попыток входа, списки IP, TOTP MFA с одноразовыми кодами восстановления, необязательная CAPTCHA Cloudflare Turnstile, эвристическое сканирование файлов и ограниченных выборок базы данных, карантин и восстановление файлов с проверкой хеша, контроль целостности и интеграция с WPScan.
 
-Текущая версия пока не эквивалентна Wordfence или Solid Security по полноте функций. Правила межсетевого экрана могут давать ложные срабатывания; контроль файлов зависит от локальной базовой копии; для WPScan необходим API-токен. Независимый аудит сторонней организацией ещё не проводился. Перед эксплуатацией требуется тестирование в staging-среде.
+Версия пока не эквивалентна Wordfence или Solid Security по полноте функций. WAF не использует управляемую коммерческую ленту правил, а эвристическое сканирование может давать ложные срабатывания и пропускать угрозы. MFA защищает только стандартную форму входа WordPress. Независимый аудит и тестирование на проникновение не проводились. Перед эксплуатацией протестируйте все функции в staging-среде.
 
 ## About SoroushTechCraft
 
 - GitHub: https://github.com/soroushtechcraft
 - Project: https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian
 - LinkedIn: https://www.linkedin.com/in/soroushsoleimani/
+
+## Security review
+
+- Internal self-review: [SECURITY-REVIEW.md](SECURITY-REVIEW.md)
+- External audit and feature-parity release gates: [GitHub Issue #3](https://github.com/soroushtechcraft/SoroushTechCraft-WP-Guardian/issues/3)
 
 ## License
 
