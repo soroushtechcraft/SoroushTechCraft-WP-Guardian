@@ -24,7 +24,7 @@ class SCWPG_Firewall {
 		$settings = get_option( self::OPTION, array() );
 		return wp_parse_args( is_array( $settings ) ? $settings : array(), array(
 			'mode' => 'monitor',
-			'login_limit' => 1,
+			'login_limit' => 0,
 			'disable_xmlrpc' => 0,
 			'disable_registration' => 0,
 		) );
