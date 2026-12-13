@@ -205,8 +205,13 @@ class SCWPG_Security_Admin {
 		$quarantine = $this->malware->list_quarantine();
 		$malware_action = get_transient( 'scwpg_malware_action_' . get_current_user_id() );
 		$current_user_id = get_current_user_id();
-		$mfa_active = (bool) $this->authentication->active_secret( $current_user_id );
+		$mfa_secret = $this->authentication->active_secret( $current_user_id );
+		$mfa_secret_error = is_wp_error( $mfa_secret );
+		$mfa_active = ! $mfa_secret_error && (bool) $mfa_secret;
 		$mfa_pending = $this->authentication->pending_secret( $current_user_id );
+		if ( is_wp_error( $mfa_pending ) ) {
+			$mfa_pending = false;
+		}
 		$mfa_recovery_codes = get_transient( 'scwpg_mfa_recovery_' . $current_user_id );
 		if ( false !== $mfa_recovery_codes ) {
 			delete_transient( 'scwpg_mfa_recovery_' . $current_user_id );
@@ -249,7 +254,7 @@ class SCWPG_Security_Admin {
 				<p><?php esc_html_e( 'TOTP multi-factor authentication is available for the currently signed-in administrator account. Enroll with an authenticator app and keep your phone clock synchronized. MFA applies to the standard WordPress login form; application passwords and external authentication flows are not covered by this module.', 'sc-wp-guardian' ); ?></p>
 				<?php if ( is_array( $mfa_recovery_codes ) ) : ?><div class="notice notice-warning"><p><strong><?php esc_html_e( 'Save these one-time recovery codes now. They are shown only once.', 'sc-wp-guardian' ); ?></strong></p><ul><?php foreach ( $mfa_recovery_codes as $recovery_code ) : ?><li><code><?php echo esc_html( $recovery_code ); ?></code></li><?php endforeach; ?></ul></div><?php endif; ?>
 				<?php if ( isset( $_GET['mfa'] ) && 'setup-failed' === sanitize_key( wp_unslash( $_GET['mfa'] ) ) ) : ?><p><?php esc_html_e( 'MFA setup failed because secure encryption is unavailable.', 'sc-wp-guardian' ); ?></p><?php endif; ?>
-				<?php if ( $mfa_active ) : ?>
+				<?php if ( $mfa_secret_error ) : ?><p><?php esc_html_e( 'The stored MFA secret cannot be decrypted. Authentication remains fail-closed; recover the account through a verified administrative procedure before removing the encrypted MFA metadata.', 'sc-wp-guardian' ); ?></p><?php elseif ( $mfa_active ) : ?>
 					<p><strong><?php esc_html_e( 'TOTP MFA is enabled for your account.', 'sc-wp-guardian' ); ?></strong></p>
 					<?php $this->post_form( 'scwpg_mfa_disable', 'scwpg_mfa_disable' ); ?><label><?php esc_html_e( 'Current authenticator or unused recovery code', 'sc-wp-guardian' ); ?> <input name="totp_code" inputmode="text" maxlength="32" required></label> <?php submit_button( __( 'Disable MFA', 'sc-wp-guardian' ), 'delete', 'submit', false ); ?></form>
 				<?php elseif ( $mfa_pending ) : ?>
