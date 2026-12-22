@@ -6,9 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="#english">🇬🇧 English</a> ·
-  <a href="#فارسی">🇮🇷 فارسی</a> ·
-  <a href="#русский">🇷🇺 Русский</a>
+  [English](README.md) · [فارسی](README.fa.md) · [Русский](README.ru.md)
 </p>
 
 <p align="center">
